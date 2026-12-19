@@ -1,0 +1,14 @@
+# Build und lokale Archive
+/dist/
+*.zip
+
+# Eigene Dokumente und Berichte
+*.[pP][dD][fF]
+Textvergleich*.txt
+/privat/
+
+# Python und macOS
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store

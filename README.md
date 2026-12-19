@@ -1,0 +1,141 @@
+# PDF Compare Offline 1.0.0
+
+Zwei Fassungen eines Dokuments lokal im Browser vergleichen. Der Inhaltsvergleich folgt dem Text über Seitenumbrüche hinweg. Fügt jemand auf Seite 2 einen Absatz ein, kann das Werkzeug den unveränderten Folgetext auch auf Seite 3 wiederfinden.
+
+Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei und enthält die deutsche Texterkennung (OCR). Sie funktioniert offline, ohne Server oder Benutzerkonto.
+
+## Schnellstart auf dem Mac
+
+1. Unter **Releases → PDF Compare Offline 1.0.0 → Assets** das Anwendungspaket `pdf-compare-offline-1.0.0.zip` herunterladen und entpacken. Das automatisch erzeugte Quellcodearchiv enthält die Anwendung als Quelltext. Wer den Quelltext nutzt, findet die Anleitung unter [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen).
+2. Die entpackte Datei `pdf-compare-offline-1.0.0.html` in einer aktuellen Version von Chrome öffnen. JavaScript und WebAssembly müssen verfügbar sein.
+3. Das Original auf **A** und die neue Fassung auf **B** ziehen. Der Vergleich startet automatisch.
+4. Eine Seitenangabe im Ergebnis anklicken. Die zugehörigen Originalseiten öffnen sich gemeinsam, auch wenn sie unterschiedliche Seitenzahlen haben.
+
+Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. Die Browserprüfungen liefen in Chromium unter Linux. Für Safari und macOS liegen keine eigenen Testergebnisse vor.
+
+## Textquelle auswählen
+
+| Modus | Einsatz |
+| --- | --- |
+| **Bild lesen (OCR · Deutsch)** | Voreinstellung für Scans und fehlerhafte PDF-Zeichencodierungen. Liest das sichtbare Seitenbild beider Dokumente. |
+| **PDF-Text** | Schnellster Weg bei zuverlässig kopierbarem Text. Bildinhalte ohne Textschicht fehlen. |
+| **Automatisch** | Prüft die Textschicht auf leere Seiten und auffällige Zeichen. Bei Verdacht wechselt der Vergleich für beide PDFs zur OCR. |
+
+Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** verwenden. Bei vielen vermeintlichen Abweichungen in einem sauber kopierbaren Dokument lohnt eine Gegenprobe mit **PDF-Text**.
+
+## Änderungen prüfen
+
+- **Nach Absatz gruppieren** bündelt benachbarte Änderungen innerhalb erkannter Absätze. Rot zeigt den Wortlaut in A, Grün den in B. Gemeinsame Passagen bleiben unmarkiert. Ohne Gruppierung erscheinen einzelne Abweichungen separat.
+- **Rand einstellen** öffnet eine Seitenvorschau. Die blauen Linien für oben und unten verschieben und **Übernehmen** wählen. Zeilen mit ihrer Mitte im schattierten Bereich entfallen auf allen Seiten beider PDFs. Die Automatik filtert Seitenzahlen und häufige Randzeilen.
+- **Silbentrennung glätten** verbindet getrennte Wörter am Zeilenende vor einem Kleinbuchstaben. Bei echten Bindestrichen zur Kontrolle deaktivieren.
+- **Originalseiten** öffnen sich standardmäßig untereinander. Die Ansicht kann auf **Nebeneinander** wechseln. Jede Seite lässt sich einzeln scrollen und umblättern. **Zu den Fundstellen** setzt beide Ausschnitte zurück. Escape oder ein Klick außerhalb schließt das Fenster.
+- **Synchron scrollen** ist anfangs ausgeschaltet. Zuerst beide Ausschnitte wie gewünscht ausrichten, dann die Option einschalten. Das Scrollen in A oder B bewegt die andere Seite mit, auch horizontal bei Vergrößerung. Die Kopplung gilt in beiden Anordnungen. Die Pfeile beider PDFs blättern gemeinsam vor oder zurück. Der Abstand der Seitenzahlen bleibt erhalten, etwa von A 4 und B 5 zu A 5 und B 6. Sobald eine PDF die erste oder letzte Seite erreicht, ist die betreffende Richtung für beide gesperrt. Zum getrennten Blättern die Option ausschalten. **Zu den Fundstellen** richtet beide Ansichten neu aus.
+- **Alle offenen Änderungen** zeigt zusätzlich die anderen offenen Fundstellen auf den beiden angezeigten Seiten. Der Balken links kennzeichnet den ausgewählten Block. Blau markiert die Bezugszeile, wenn in einer Fassung Text fehlt.
+- **Ignorieren** funktioniert in der Liste und direkt im Detailfenster. Das Fenster bleibt zur Kontrolle geöffnet. **Wiederherstellen** macht die Entscheidung rückgängig. **Nächster offener Block** überspringt ignorierte Stellen und beginnt nach dem letzten Block wieder am Anfang.
+- **Ignorierte anzeigen** blendet zurückgestellte Blöcke in der Liste ein. **Alle wiederherstellen** setzt die Auswahl zurück. Beim Laden neuer Dateien oder Neuladen der HTML-Datei geht sie verloren. Nach Filteränderungen bleiben nur eindeutig wiedererkannte Blöcke ignoriert.
+- **Bericht sichern** schreibt offene Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
+
+### OCR-Fehlalarme
+
+Bei passenden Einzelwörtern und kurzen Änderungen innerhalb einer Zeile zeigt die Anwendung beim Scrollen Originalausschnitte und liest diese erneut. Bei identischen Ausschnitten oder übereinstimmenden Zweitlesungen kann **OCR prüfen** erscheinen. Solche Blöcke bleiben bis zur manuellen Entscheidung sichtbar.
+
+Besonders Zahlen, Vorzeichen, §-Zeichen und Namen am Original prüfen. Auch zwei übereinstimmende OCR-Lesungen können falsch sein. Die Erkennung von Absätzen, Tabellen und mehrspaltigem Text ist heuristisch. Der Vergleich erkennt Unterschiede im ausgelesenen Wortlaut und bewertet keine rechtliche Bedeutung.
+
+## Seitenbild und Export
+
+**Seitenbild** vergleicht dieselben physischen Seitennummern ab dem ersten Blatt. Die Toleranz steuert, welche Farbabweichungen ignoriert werden. **Nächste Änderung** sucht seitenweise, **PNG sichern** exportiert die gewählte Ansicht einer Seite. Diese Ansicht eignet sich für Layout, Bilder und Stempel. Nach eingefügten Absätzen ist der Inhaltsvergleich meist hilfreicher. Manuelle Textränder wirken nur im Inhaltsvergleich.
+
+## Leistung und Datenschutz
+
+**Parallele OCR** ist standardmäßig aktiviert. Wenn beide PDFs ungelesene Seiten haben, verwendet die Anwendung bis zu zwei OCR-Worker, je einen pro Dokument. Die Seiten jedes Dokuments werden der Reihe nach verarbeitet. Bei weniger als vier gemeldeten logischen Prozessoren oder einem gemeldeten Gerätespeicher unter 4 GB liest sie seriell. Meldet der Browser keinen Speicherwert, entscheidet die Prozessorzahl. Bei einem gemeldeten Worker-Fehler versucht sie ausstehende Seiten einzeln erneut.
+
+Beide Wege nutzen dasselbe deutsche Sprachmodell, dieselbe Seitensegmentierung und dieselbe Renderauflösung von bis zu 216 dpi, begrenzt auf etwa sechs Millionen Pixel und 5.000 Pixel pro Kante. Die Parallelisierung benötigt mehr Arbeitsspeicher. Bei hoher Last den Haken vor dem Einlesen entfernen. Bereits gelesene Seiten bleiben im Arbeitsspeicher. Für einen Zeitvergleich die Anwendung vor jedem Durchlauf neu laden.
+
+Die Anwendung lädt keine PDF-Dateien hoch. PDF.js, OCR, Sprachdaten und die Vergleichsbibliothek sind eingebettet. Ergebnisse und Originalausschnitte können vertrauliche Daten enthalten. Vor einer Veröffentlichung des Repositorys nur die Projektdateien übernehmen. Die Tests erzeugen ihre eigenen Beispieldokumente.
+
+## Aus dem Quellcode bauen
+
+Im Stammverzeichnis mit Python 3.10 oder neuer ausführen. Für den Build genügt die Python-Standardbibliothek.
+
+```sh
+python3 build.py
+```
+
+Der Build erzeugt `dist/pdf-compare-offline-1.0.0.html` und `dist/pdf-compare-offline-1.0.0.zip`. Das ZIP enthält nur die einsatzbereite HTML-Datei und eignet sich als Anhang für ein GitHub-Release.
+
+| Pfad | Inhalt |
+| --- | --- |
+| `VERSION` | Versionsnummer für den Build, das Browserfenster und den Textbericht |
+| `src/index.html` | HTML-Vorlage, Bedienoberfläche und CSS |
+| `src/app.js` | PDF-Verarbeitung, OCR, Textabgleich, Detailansicht und Export |
+| `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
+| `tests/check.py` | Offline-Browsertest mit temporären PDFs |
+| `THIRD_PARTY_NOTICES.txt` | Hinweise und Lizenztexte der eingebundenen Komponenten |
+
+Änderungen in `src/` vornehmen und anschließend neu bauen. Die HTML-Vorlage enthält Platzhalter und ist erst nach dem Build ausführbar.
+
+## Test und Laufzeitvergleich
+
+Für die einmalige Einrichtung der Testumgebung wird Internetzugang benötigt. Im Projektordner ausführen.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r tests/requirements.txt
+python -m playwright install chromium
+python build.py
+python tests/check.py
+```
+
+Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Programmdatei zeigen. Der Test erzeugt zwei vierseitige PDFs mit acht Abweichungen. Er prüft die Detailansicht, das synchronisierte Scrollen und Blättern, das Ignorieren und Wiederherstellen, den Bericht und die Übereinstimmung von OCR-Texten, Positionen und Änderungsbereichen. Die Browserläufe erfolgen offline. Bei zu wenigen Ressourcen meldet der Test, wenn die serielle Verarbeitung zum Einsatz kam.
+
+Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauerte der Vergleich 7,15 Sekunden, parallel 4,47 Sekunden. Die erfassten Ergebnisse waren identisch. Die Laufzeit hängt von Hardware, Browser und Seiteninhalt ab.
+
+## GitHub Actions und Releases
+
+Der Workflow [Test and release](.github/workflows/ci-release.yml) verwendet einen Linux-Runner mit Python 3.12 und Chromium. Für die Einrichtung den gesamten Inhalt des entpackten Projektordners einschließlich `.github/workflows/ci-release.yml` ins Repository übernehmen. Unter macOS zeigt der Finder versteckte Dateien mit **⌘ + Umschalt + .** an.
+
+| Auslöser | Ergebnis nach erfolgreichen Prüfungen |
+| --- | --- |
+| Pull Request, Push auf `main` oder manueller Start unter **Actions → Test and release → Run workflow** | Testpaket als Workflow-Artefakt für sieben Tage |
+| Push eines passenden Versions-Tags wie `v1.0.0` | Zusätzlich ein veröffentlichtes GitHub-Release mit ZIP und SHA-256-Prüfsumme |
+
+Der Workflow prüft die Versionsangaben, das ZIP und die darin enthaltene HTML-Datei. Der Browsertest deckt umgebrochenen Text, einen eingefügten Absatz, die Detailansicht, den Export und den Vergleich zwischen serieller und paralleler OCR ab. Für den Paralleltest simuliert der Browser in CI die erforderliche Prozessor- und Speicherausstattung. Die OCR läuft tatsächlich mit zwei Workern.
+
+Der Testjob hat nur Leserechte am Repository. Erst der Release-Job erhält `contents: write`. Er lädt das geprüfte Artefakt aus demselben Lauf, prüft die Prüfsumme und übergibt das ZIP unverändert an die GitHub CLI. Das integrierte GitHub-Token genügt, wenn die Repository- und Organisationsrichtlinien diese Berechtigung zulassen. Der Workflow benötigt keinen persönlichen Zugriffstoken.
+
+### Erstes Release veröffentlichen
+
+1. Den Quellcode auf `main` pushen. Prüfen, ob **Test and release** unter **Actions** erfolgreich durchläuft.
+2. Im lokalen Repository auf dem gewünschten, bereits gepushten Commit die folgenden Befehle ausführen. Der zweite Befehl startet die Veröffentlichung.
+
+```sh
+git tag -a v1.0.0 -m "PDF Compare Offline 1.0.0"
+git push origin v1.0.0
+```
+
+Der Workflow erstellt das Release zum vorhandenen Tag. Das ZIP muss nicht manuell hochgeladen werden. Wenn der Tag oder das Release bereits existiert, für die nächste Veröffentlichung eine neue Version verwenden. Wer Tags anlegen darf, kann Veröffentlichungen auslösen. Bei mehreren Mitwirkenden empfiehlt sich eine Tag-Regel für `v*`.
+
+### Weitere Versionen
+
+- In `VERSION` die neue Versionsnummer ohne `v` eintragen, beispielsweise `1.0.1`.
+- Titel und Dateinamen im README anpassen. In `CHANGELOG.md` einen Abschnitt mit der Überschrift `## PDF Compare Offline 1.0.1` ergänzen. Nur dieser Abschnitt wird als Release-Text übernommen.
+- Änderungen committen und auf `main` pushen. Nach erfolgreicher Prüfung den passenden Tag erstellen und pushen.
+
+Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befehle.
+
+```sh
+GITHUB_REF="refs/tags/v$(cat VERSION)" python tests/package_check.py
+CHECK_PARALLEL=1 python tests/check.py
+```
+
+Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Veröffentlichen auf GitHub benötigen eine Netzwerkverbindung.
+
+## Komponenten
+
+- [PDF.js](https://github.com/mozilla/pdf.js) 5.6.205 für PDF-Seiten und Text
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 und [Tesseract.js Core](https://github.com/naptha/tesseract.js-core) 6.0.0 für die OCR
+- [Deutsche Sprachdaten](https://github.com/naptha/tessdata) aus `@tesseract.js-data/deu` 1.0.0, Variante `4.0.0_best_int`
+- [jsdiff](https://github.com/kpdecker/jsdiff) 8.0.4 für den Wortvergleich
+
+Die Lizenzhinweise der Drittkomponenten stehen in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) und in der Hilfe der Anwendung. Eine Projektlizenz kann im Stammverzeichnis als `LICENSE` hinterlegt werden. Beim nächsten Aufruf von `python3 build.py` wird sie zusätzlich in die HTML-Datei eingebettet. Die Lizenztexte für die Drittkomponenten bleiben separat erhalten.

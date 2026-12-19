@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; img-src blob: data:; style-src 'unsafe-inline'"
+  />
+  <title>APP_DISPLAY_NAME</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;color:#192941;background:#f4f6fa;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+    main{max-width:1700px;margin:auto;padding:18px 3vw}header,nav,.row,label,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{font-size:21px;letter-spacing:-.7px;margin:0 auto 0 0}header{margin-bottom:18px}small,footer{color:#53657c;font-size:13px}
+    button,input,select{font:inherit;color:inherit;accent-color:#324fc0}button,select,input[type=number]{background:white;border:1px solid #ccd4df;border-radius:8px;padding:8px 11px}button,select,label{cursor:pointer}button:enabled:hover,label.file:hover,.over{border-color:#435bcc!important;background:#f0f3ff!important;color:#2544ac}button:disabled{opacity:.48;cursor:default}
+    .files{display:grid;grid-template-columns:1fr 1fr;gap:14px}.file{min-width:0;background:white;border:1px dashed #98a9c1;border-radius:12px;padding:16px;flex-wrap:nowrap}.file b{padding:9px 12px;border-radius:8px;background:#ffe4ec;color:#ad1443}.file+label b{color:#00695e;background:#d1f6ed}.file span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.file small{margin-left:auto;white-space:nowrap}.file:focus-within{outline:2px solid #435bcc}.file input{position:absolute;width:1px;opacity:0}
+    nav{margin:14px 0;justify-content:space-between}.row{gap:6px}button.active{background:#263e99;color:white;border-color:#263e99}#num{width:69px}#tol{width:94px}
+    #stage{height:calc(100vh - 260px);min-height:320px;overflow:auto;background-color:#e4e9f1;background-image:radial-gradient(#cbd4e1 .8px,transparent 1px);background-size:14px 14px;border:1px solid #d6deea;border-radius:12px;padding:14px;display:flex}
+    canvas{display:block;flex:none;margin:auto;box-shadow:0 3px 14px #25395722}#empty{margin:auto;text-align:center;max-width:420px;line-height:1.55}h2{font-size:19px;margin:12px 0 4px}footer{margin-top:11px}#msg{margin-right:auto;font-weight:600}i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}dialog{border:none;border-radius:16px;max-width:min(550px,92vw);line-height:1.55;color:inherit}dialog::backdrop{background:#10204766}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}[hidden]{display:none!important}@media(max-width:850px){.file small{display:none}#stage{height:58vh}}
+    .proof{background:#f4f7fc;padding:14px 0 0}.proof strong{display:block;padding:0 20px;font-size:14px}.proof.suspect{background:#fff5da;color:#724108}.proof canvas{margin:8px 0;width:auto;height:56px;max-width:100%;object-fit:contain;object-position:left;box-shadow:none;background:white;border-radius:4px}.proof .side{padding-top:10px}#manage{gap:16px;margin:12px 0}article .cardHead{background:#edf1f8;display:flex;align-items:center;justify-content:space-between;padding-right:14px}article.ignored .cardHead,article.ignored h3{background:#f1eee7}article.ignored{border-style:dashed}.ignore{font-size:13px;padding:6px 12px}.proof.line canvas{height:auto;max-height:80px;width:100%;object-fit:contain}#sourceHead label{font-size:13px;gap:4px}#sourceHead{gap:6px}#sourceHead button,#sourceHead select{padding:7px 9px}#ignoreDetail{border-color:#8896b8}#caption{min-width:120px}@media(max-width:850px){#source #caption{display:block;font-size:13px}}
+  </style>
+  <main>
+    <header>
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="8" fill="#243e9e" />
+        <path d="M7 7h12v15H7z" fill="#ff86a9" />
+        <path d="M13 10h12v15H13z" fill="#62e0cb" />
+        <path d="M13 10h6v12h-6z" fill="white" />
+      </svg>
+      <h1>APP_DISPLAY_NAME</h1>
+      <small>Offline · Alle Dateien bleiben auf deinem Gerät</small>
+      <button id="help">Hilfe</button>
+    </header>
+    <div class="files">
+      <label class="file">
+        <b>A</b>
+        <span>Original wählen</span>
+        <small>oder hier ablegen</small>
+        <input type="file" accept=".pdf,application/pdf" />
+      </label>
+      <label class="file">
+        <b>B</b>
+        <span>Neue Version wählen</span>
+        <small>oder hier ablegen</small>
+        <input type="file" accept=".pdf,application/pdf" />
+      </label>
+    </div>
+    <div id="bar">
+      <button id="content" class="active">Inhalt</button>
+      <button id="visual">Seitenbild</button>
+      <label>
+        Textquelle
+        <select id="method">
+          <option value="ocr">Bild lesen (OCR · Deutsch)</option>
+          <option value="auto">Automatisch</option>
+          <option value="pdf">PDF-Text</option>
+        </select>
+      </label>
+      <label
+        title="Zwei OCR-Worker bei ausreichenden Ressourcen. Gilt ab dem nächsten Einlesen."
+      >
+        <input type="checkbox" id="parallel" checked />
+        Parallele OCR
+      </label>
+      <label>
+        <input id="edges" type="checkbox" checked />
+        <span id="edgeLabel">Rand automatisch filtern</span>
+      </label>
+      <button id="edit">Rand einstellen</button>
+      <label>
+        <input type="checkbox" checked id="join" />
+        Silbentrennung glätten
+      </label>
+      <label>
+        <input id="group" type="checkbox" checked />
+        Nach Absatz gruppieren
+      </label>
+      <button id="export" disabled>Bericht sichern</button>
+    </div>
+    <section id="results">
+      <button id="cancel" hidden style="float:right">Stoppen</button>
+      <div id="summary" role="status">
+        Zwei PDFs auswählen oder oben ablegen
+      </div>
+      <small id="detail">
+        Der Textvergleich folgt dem Wortlaut über Seitenumbrüche hinweg. Die
+        deutsche Texterkennung liest beide Seitenbilder direkt auf deinem Gerät.
+      </small>
+      <div class="row" id="manage" hidden>
+        <label>
+          <input id="showIgnored" type="checkbox" />
+          <span id="showCount"></span>
+        </label>
+        <button id="restore">Alle wiederherstellen</button>
+        <small>Ignorierte Blöcke entfallen im Bericht.</small>
+      </div>
+      <div id="cards"></div>
+      <button hidden id="more">Weitere anzeigen</button>
+    </section>
+    <dialog id="bounds">
+      <div class="row">
+        <h2 style="margin:0 auto 0 0">Rand einstellen</h2>
+        <select id="which" aria-label="Dokument">
+          <option value="0">PDF A</option>
+          <option value="1">PDF B</option>
+        </select>
+        <button id="back">‹</button>
+        <input
+          id="sample"
+          aria-label="Vorschauseite"
+          type="number"
+          min="1"
+          value="1"
+          style="width:76px"
+        />
+        <span id="of"></span>
+        <button id="forward">›</button>
+      </div>
+      <div class="editgrid">
+        <div id="paper">
+          <div id="frame">
+            <canvas id="example"></canvas>
+            <div class="shade" id="north"><div class="grip"></div></div>
+            <div class="shade" id="south"><div class="grip"></div></div>
+          </div>
+        </div>
+        <div>
+          <strong>Ausgeschlossene Bereiche</strong>
+          <p>
+            Ziehe die blauen Linien. Textzeilen mit ihrer Mitte im schattierten
+            Bereich entfallen auf allen Seiten beider PDFs.
+          </p>
+          <label>
+            Oben
+            <output id="tv"></output>
+            <input type="range" min="0" max="48" step=".1" id="upper" />
+          </label>
+          <label>
+            Unten
+            <output id="bv"></output>
+            <input type="range" min="0" max="48" step=".1" id="lower" />
+          </label>
+          <p id="notice"></p>
+          <button id="apply" class="active">Übernehmen</button>
+          <button id="dismiss">Abbrechen</button>
+          <p><button id="auto">Automatik wiederherstellen</button></p>
+          <small>
+            Die Automatik filtert nur Seitenzahlen und wiederkehrende
+            Randzeilen. Manuelle Grenzen ersetzen die Automatik.
+          </small>
+        </div>
+      </div>
+    </dialog>
+    <style>
+      #bounds{width:min(960px,96vw);max-width:96vw;padding:20px}#bounds label{margin:18px 0;font-weight:600}#bounds output{margin-left:auto;color:#2544ac}#bounds input[type=range]{width:100%}.editgrid{display:grid;grid-template-columns:1fr 260px;gap:18px;margin-top:14px}#paper{height:70vh;background:#e6eaf1;display:grid;place-items:center;min-width:0;border-radius:10px}#frame{position:relative;box-shadow:0 2px 6px #2222}#example{width:100%;height:100%}.shade{position:absolute;width:100%;background:#405cab47;left:0;pointer-events:none}#north{top:0}#south{bottom:0}.grip{position:absolute;width:100%;height:24px;cursor:ns-resize;touch-action:none;pointer-events:auto;background:linear-gradient(transparent 11px,#2357d8 11px 13px,transparent 13px)}.grip:after{content:"";position:absolute;background:#2357d8;left:calc(50% - 23px);width:46px;height:10px;border:2px solid white;top:5px;border-radius:9px}#north .grip{bottom:-12px}#south .grip{top:-12px}
+      #source{padding-top:0}#sourceHead{position:sticky;top:0;background:white;z-index:1;padding:10px 0;border-bottom:1px solid #ddd}#caption{margin:0 auto 0 0;font-size:16px}
+      @media(max-width:720px){.editgrid{grid-template-columns:1fr}#paper{height:48vh}}
+    </style>
+    <style>
+      dialog#source{padding:0;width:94vw;max-width:1550px;height:93vh;max-height:96vh;overflow:hidden;background:#e4e9f1}
+      dialog#source[open]{display:flex;flex-direction:column}
+      #source #sourceHead{padding:10px 14px;gap:8px;flex-shrink:0}
+      #panes{flex:1;min-height:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+      #panes.across{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+      .sheetPanel{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid #c8d1df;border-radius:9px}
+      .sheetBar{background:white;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+      .sheetBar b{background:#ffe0e8;color:#8f1037;border-radius:6px;padding:5px 9px}
+      .sheetPanel+section b{background:#bcf5e5;color:#005d50}
+      .sheetName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:40px}
+      .sheetBar button{padding:3px 11px;font-size:16px}
+      .paperView{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;background:#d7deea}
+      .paperView canvas{margin:0 auto;width:var(--size,100%);height:auto;max-width:none}
+      @media(max-width:850px){.sheetName{display:none}.sheetBar{gap:4px;padding:5px}.sheetBar span{margin-right:auto}#sourceHead button,#sourceHead select{font-size:12px;padding:6px}#source #caption{display:none}}
+    </style>
+    <dialog id="source" aria-label="Originalseiten vergleichen">
+      <div class="row" id="sourceHead">
+        <h2 id="caption">Originalseiten</h2>
+        <button id="stack" class="active" aria-pressed="true">
+          Untereinander
+        </button>
+        <button id="across" aria-pressed="false">Nebeneinander</button>
+        <label
+          title="Weitere offene Änderungen auf beiden Seiten. Der Balken links kennzeichnet den gewählten Block."
+        >
+          <input type="checkbox" id="allMarks" />
+          Alle offenen Änderungen
+        </label>
+        <label title="Beide Ausschnitte gemeinsam scrollen und mit den Pfeilen synchron umblättern">
+          <input type="checkbox" id="syncScroll" />
+          Synchron scrollen
+        </label>
+        <select id="magnify" aria-label="Vergrößerung beider Seiten">
+          <option value="100">Seitenbreite</option>
+          <option value="125">125 %</option>
+          <option value="150">150 %</option>
+          <option value="200">200 %</option>
+        </select>
+        <button id="ignoreDetail">Ignorieren</button>
+        <button id="nextOpen">Nächster offener Block</button>
+        <button id="homePage">Zu den Fundstellen</button>
+        <form method="dialog"><button>Schließen</button></form>
+      </div>
+      <div id="panes"></div>
+    </dialog>
+
+    <style>
+      #bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}#bar label{gap:4px;font-size:13px}#export{margin-left:auto}#results{border-top:1px solid #d6deea;padding-top:20px}
+      #summary{font-size:20px;font-weight:650;margin-bottom:8px;letter-spacing:-.4px}#detail{line-height:1.55}
+      article{border-radius:12px;border:1px solid #dae1ed;background:white;margin:16px 0;overflow:hidden}
+      article h3{margin:0;padding:13px 20px;font-size:14px;background:#edf1f8}
+      .pair{display:grid;grid-template-columns:1fr 1fr}.side{padding:16px 20px;min-width:0}.side+div{border-left:1px solid #e1e6ef}
+      .side button{font-size:13px;color:#29479f}.side p{font:17px/1.7 Georgia,serif;color:#687387;overflow-wrap:anywhere;margin:12px 0 0;white-space:pre-wrap}
+      mark{color:#8f1037;background:#ffe0e8;border-radius:3px;padding:2px 0}.side+div mark{color:#005d50;background:#bcf5e5}
+      #source{max-width:95vw;width:950px}#preview{width:100%;margin-top:16px}#more{margin-bottom:18px}
+      @media(max-width:680px){.pair{grid-template-columns:1fr}.side+div{border:0;border-top:1px solid #e1e6ef}}
+    </style>
+    <div id="graphic" hidden>
+      <nav>
+        <div class="row">
+          <button id="prev" aria-label="Zurück">‹</button>
+          <input id="num" aria-label="Seite" type="number" min="1" value="1" />
+          <span id="total">/ –</span>
+          <button id="next" aria-label="Weiter">›</button>
+          <button id="seek">Nächste Änderung</button>
+        </div>
+        <div class="row" id="modes">
+          <button class="active">Differenz</button>
+          <button>Original A</button>
+          <button>Version B</button>
+        </div>
+        <label>
+          Toleranz
+          <input type="range" min="0" max="150" value="20" id="tol" />
+          <output id="val">20</output>
+        </label>
+        <div class="row">
+          <select id="zoom" aria-label="Zoom">
+            <option value="fit">Einpassen</option>
+            <option value="wide">Seitenbreite</option>
+            <option value="1">100 %</option>
+            <option value="2">200 %</option>
+            <option value="4">400 %</option>
+          </select>
+          <button id="save">PNG sichern</button>
+        </div>
+      </nav>
+      <section id="stage">
+        <div id="empty">
+          <svg width="94" height="80" viewBox="0 0 94 80">
+            <g stroke-width="2" fill="white">
+              <rect
+                x="11"
+                y="6"
+                width="49"
+                height="62"
+                rx="5"
+                stroke="#dc2057"
+              />
+              <rect
+                x="34"
+                y="12"
+                width="49"
+                height="62"
+                rx="5"
+                stroke="#00806e"
+                fill-opacity=".85"
+              />
+              <path d="M43 28h30M43 36h23M43 44h30M43 52h15" stroke="#70819c" />
+            </g>
+          </svg>
+          <h2>Zwei PDFs vergleichen</h2>
+          Wähle oben beide Dateien aus. Der Vergleich startet automatisch mit
+          der ersten Seite.
+        </div>
+        <canvas hidden id="sheet"></canvas>
+      </section>
+      <footer>
+        <span id="msg" role="status">PDF-Modul wird geladen …</span>
+        <span>
+          <i style="background:#dc144c"></i>
+          In A dunkler
+        </span>
+        <span>
+          <i style="background:#00836f"></i>
+          In B dunkler
+        </span>
+        <span>
+          <i style="background:#823bdd"></i>
+          Farbwechsel bei ähnlicher Helligkeit
+        </span>
+      </footer>
+    </div>
+    <dialog id="info">
+      <form method="dialog">
+        <button style="float:right">Schließen</button>
+      </form>
+      <h2>Inhalt vergleichen</h2>
+      <p>
+        Beide Texte werden in Lesereihenfolge über alle Seiten abgeglichen. Die
+        Übersicht bündelt Änderungen pro erkanntem Absatz. Nummerierungen,
+        Zeilenabstände und Zeilenenden helfen bei der Zuordnung. Gemeinsame
+        Wörter bleiben unmarkiert. Für einzelne Unterschiede deaktiviere „Nach
+        Absatz gruppieren“. Im Detailfenster kannst du den aktuellen Block
+        ignorieren, wiederherstellen und zum nächsten offenen Block wechseln.
+        Die parallele OCR liest A und B mit getrennten Workern. Sie gilt für neu
+        zu lesende Seiten. Ein Wechsel der Option löscht keine Ergebnisse. Die
+        Auswahl gilt bis zum Dateiwechsel oder Neuladen. Bei geänderten Filtern
+        werden nur identisch zugeordnete Blöcke weiter ignoriert. „Alle offenen
+        Änderungen“ färbt weitere betroffene Zeilen auf beiden angezeigten
+        Seiten. Ein Balken links kennzeichnet den gewählten Block. Blau markiert
+        die Position einer Lücke. Beide Seitenknöpfe öffnen die zwei Fundstellen
+        gemeinsam. Wähle „Untereinander“ oder „Nebeneinander“. Jede Seite lässt
+        sich unabhängig scrollen und umblättern. „Synchron scrollen“ koppelt die Bewegungen ab den aktuellen Positionen. Die Pfeile blättern beide PDFs mit gleichem Seitenversatz weiter. Wenn eine PDF die Grenze erreicht, zum getrennten Blättern die Option ausschalten. „Zu den Fundstellen“ setzt
+        beide Ausschnitte zurück. Ein Klick außerhalb schließt die Vorschau. Ein
+        Strich markiert die Stelle, an der Text fehlt. Bei längeren Änderungen
+        öffnet der Seitenknopf die erste betroffene Seite.
+      </p>
+      <p>
+        Leerraum, Zeilenumbrüche und Layout werden ignoriert. Über „Rand
+        einstellen“ lassen sich obere und untere Bereiche manuell ausschließen.
+        Die Einstellung gilt für den Inhaltsvergleich beider PDFs. Automatisch
+        werden nur Seitenzahlen und häufig wiederkehrende Randzeilen gefiltert.
+        Bei einer Lücke am Seitenwechsel öffnet sich die vorangehende Textzeile.
+        Die Seitenzahlen zählen ab dem ersten PDF-Blatt einschließlich
+        Deckblatt. Bei aktivierter Glättung entfällt ein Bindestrich vor einem
+        Zeilenwechsel mit folgendem Kleinbuchstaben. Schalte die Optionen zur
+        Gegenprobe aus.
+      </p>
+      <p>
+        Bei Spalten, Tabellen, verschobenen Abschnitten oder geänderter
+        Nummerierung kann die Zuordnung ungenau sein. „Bild lesen“ erkennt
+        deutschen Text auf dem gerenderten Seitenbild beider PDFs. OCR kann
+        Wörter, Zahlen und Zeichen verwechseln oder auslassen. „PDF-Text“ liest
+        die eingebettete Textschicht. „Automatisch“ wechselt bei verdächtigen
+        Zeichen oder leeren Seiten für beide Dateien zur OCR. Der Bericht ist
+        eine Textdatei mit allen Fundstellen.
+      </p>
+      <h2>Seitenbild vergleichen</h2>
+      <p>
+        Lege je eine PDF auf A und B oder beide zusammen auf A. Prüfe die
+        Reihenfolge anhand der Dateinamen. Mit ← und → blätterst du durch die
+        Seiten.
+      </p>
+      <p>
+        Die Differenz zeigt gleiche Bereiche in Hellgrau. Entfernte schwarze
+        Schrift erscheint rot, neue grün. Wechsle zwischen A und B, um die
+        Farben im Original zu sehen. „PNG sichern“ exportiert die aktuelle
+        Ansicht der ganzen Seite.
+      </p>
+      <p>
+        Die Toleranz ist die maximal ignorierte Abweichung pro Farbkanal
+        (0–255). Bei 0 zählt jeder abweichende Bildpunkt. Erhöhe den Wert bei
+        Scanrauschen. „Nächste Änderung“ sucht ab der Folgeseite und springt am
+        Ende zum Anfang zurück.
+      </p>
+      <p>
+        Verglichen werden gleiche Seitenzahlen, oben links ausgerichtet, ohne
+        Verschiebungskorrektur. Eingefügte Seiten können alle folgenden
+        Vergleiche verändern. Die Auflösung beträgt bis zu 144 dpi, maximal 8
+        Millionen Pixel pro Seite. Zoom vergrößert das Ergebnis. Sehr feine
+        Details können verloren gehen.
+      </p>
+      <details>
+        <summary>PDF.js · jsdiff · Tesseract · Lizenzen</summary>
+        <pre>NOTICES_TEXT</pre>
+      </details>
+    </dialog>
+  </main>
+  <script>
+    JSDIFF_CODE
+  </script>
+  <script>
+    TESSERACT_CODE
+  </script>
+  <script type="module">
+    APP_CODE
+  </script>
+</html>

@@ -1,0 +1,17 @@
+# Änderungsprotokoll
+
+## PDF Compare Offline 1.0.0
+
+Erste öffentliche Version für den lokalen Vergleich zweier PDF-Dokumente im Browser.
+
+- Text über Seitenumbrüche hinweg vergleichen und Änderungen nach Absatz gruppieren.
+- Deutsche Texterkennung für Scans und fehlerhafte PDF-Textschichten verwenden.
+- Beide Originale untereinander oder nebeneinander prüfen, auf Wunsch synchron scrollen und blättern.
+- Randbereiche grafisch ausschließen, geprüfte Blöcke ignorieren oder wiederherstellen.
+- Offene Änderungen als Textbericht und einzelne Seitenansichten als PNG speichern.
+
+### Schnellstart
+
+Unter **Assets** die Datei `pdf-compare-offline-1.0.0.zip` herunterladen, entpacken und die HTML-Datei in Chrome öffnen. Alle benötigten Komponenten sind enthalten. Die PDFs bleiben auf dem eigenen Gerät.
+
+Bei Zahlen, Namen und Sonderzeichen die OCR-Ergebnisse am Seitenbild prüfen.
