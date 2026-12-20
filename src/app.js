@@ -238,34 +238,17 @@ function paintPanel(p) {
     )
       rows.set(id, { pos, ht, current, gap });
   }
-  const t = streams[k],
-    off = k * 2;
-  for (let index = 0; index < changes.length; index++) {
-    const g = changes[index],
-      current = index === selectedIndex;
+  for (const g of changes) {
+    const current = g.index === selectedIndex;
     if (!current && (!all || !isOpen(g))) continue;
-    for (const r of g) {
-      const lo = r[off],
-        hi = r[off + 1];
-      if (lo === hi) {
-        const prev = lo > 0 && (!t[lo] || t[lo - 1].end !== t[lo].p),
-          a = prev ? t[lo - 1] : t[lo];
-        if ((prev ? a.end : a.p) === n)
-          line(
-            prev ? (a.lastPos ?? a.pos) : a.pos,
-            prev ? (a.lastHt ?? a.ht) : a.ht,
-            current,
-            true,
-          );
-        continue;
-      }
-      for (let z = lo; z < hi; z++) {
-        const a = t[z];
-        if (a.p > n) break;
-        if (a.p === n) line(a.pos, a.ht, current, false);
-        if (a.lastPos && a.end === n) line(a.lastPos, a.lastHt, current, false);
-      }
-    }
+    visitRows(
+      g,
+      k,
+      (page, pos, ht, gap) => {
+        if (page === n) line(pos, ht, current, gap);
+      },
+      n,
+    );
   }
   for (const { pos, ht, current, gap } of rows.values()) {
     const height = Math.max(14, (ht || 0.018) * c.height * 1.25),

@@ -258,6 +258,7 @@ async function scanPage(k, n, worker) {
   if (!lines.length && data.text.trim())
     for (const text of data.text.trim().split(/\n+/))
       lines.push({ text, page: n, edge: '' });
+  lines.ratio = v.width / v.height;
   scanCache[k][n - 1] = lines;
   c.width = c.height = 0;
 }

@@ -26,6 +26,172 @@
       max-width: 45%;
       padding: 6px;
     }
+    #comparison[open] {
+      display: flex;
+      flex-direction: column;
+      width: 98vw;
+      height: 96vh;
+      max-width: 98vw;
+      max-height: 96vh;
+      padding: 0;
+      overflow: hidden;
+    }
+    #categories button[aria-pressed='true'] {
+      background: #e4ebff;
+      border-color: #264cac;
+      color: #162e71;
+    }
+    .bookPage[data-error]::after {
+      content: attr(data-error);
+      color: #953013;
+      padding: 12px;
+    }
+    #comparisonBar {
+      padding: 10px 14px;
+      gap: 12px;
+    }
+    #comparisonTitle {
+      margin: 0;
+    }
+    #comparisonBar label {
+      margin-left: auto;
+    }
+    #comparison button {
+      padding: 6px 10px;
+    }
+    #categories button::before,
+    #hitList b::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: var(--ink);
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    #categories button:first-child::before {
+      display: none;
+    }
+    #resultGrid {
+      display: grid;
+      grid-template-columns: clamp(195px, 19vw, 300px) repeat(
+          2,
+          minmax(0, 1fr)
+        );
+      gap: 1px;
+      background: #ccd6e5;
+      min-height: 0;
+      flex: 1;
+      border-top: 1px solid #ccd6e5;
+    }
+    #resultGrid section,
+    #resultGrid aside {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: white;
+    }
+    #resultGrid section > strong,
+    #resultGrid aside > .row {
+      height: 46px;
+      flex: none;
+      padding: 7px 12px;
+      line-height: 32px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #hitCount {
+      margin-right: auto;
+    }
+    #hitList,
+    .book {
+      overflow: auto;
+      overscroll-behavior: contain;
+      flex: 1;
+    }
+    #comparison #hitList button {
+      width: 100%;
+      display: block;
+      border-radius: 0;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid #dfe5ef;
+      border-left: 4px solid transparent;
+      padding: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    #hitList small,
+    #hitList span {
+      display: block;
+    }
+    #hitList button[aria-current='true'] {
+      border-left-color: var(--ink) !important;
+      background: #edf2ff;
+    }
+    #hitList p {
+      padding: 0 12px;
+    }
+    .book {
+      background: #e2e8f1;
+      padding: 0 10px 14px;
+      position: relative;
+      overflow-anchor: none;
+      scrollbar-gutter: stable;
+    }
+    .bookPage {
+      position: relative;
+      background: white;
+      box-shadow: 0 1px 5px #25395730;
+      overflow: hidden;
+    }
+    .bookPage canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+    }
+    .bookPage .band {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      border-left: 5px solid var(--ink);
+      background: color-mix(in srgb, var(--ink) 20%, transparent);
+      cursor: pointer;
+    }
+    .bookPage .band.focused {
+      background: color-mix(in srgb, var(--ink) 32%, transparent);
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+      z-index: 1;
+    }
+    .bookPage .band.gap {
+      border-left-style: dashed;
+    }
+    .book small {
+      display: block;
+      padding: 5px 0;
+    }
+    @media (max-width: 850px) {
+      #resultGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 130px minmax(0, 1fr);
+      }
+      #resultGrid aside {
+        grid-column: span 2;
+      }
+      #comparisonBar {
+        gap: 4px;
+        padding: 6px;
+      }
+      #comparison button {
+        font-size: 12px;
+        padding: 4px 6px;
+      }
+    }
     #overview,
     #comment {
       max-width: 230px;
@@ -405,6 +571,7 @@
         <select id="statusFilter" aria-label="Bewertung"></select>
         <select id="overview" aria-label="Fundstellen"></select>
         <button id="undo">Rückgängig</button>
+        <button id="resultView" class="active">Ergebnis nebeneinander</button>
         <button id="report">Prüfbericht (HTML)</button>
         <button id="restore">Alle wiederherstellen</button>
         <small>Ignorierte Blöcke entfallen im Textbericht.</small>
@@ -412,6 +579,49 @@
       <div id="cards"></div>
       <button hidden id="more">Weitere anzeigen</button>
     </section>
+    <dialog id="comparison" aria-labelledby="comparisonTitle">
+      <div class="row" id="comparisonBar">
+        <h2 id="comparisonTitle">Ergebnis</h2>
+        <div
+          class="row"
+          id="categories"
+          aria-label="Nach Bewertung filtern"
+        ></div>
+        <label
+          ><input id="resultSync" type="checkbox" checked /> Synchron
+          scrollen</label
+        >
+        <form method="dialog"><button>Schließen</button></form>
+      </div>
+      <div id="resultGrid">
+        <aside>
+          <div class="row">
+            <strong id="hitCount"></strong>
+            <button id="prevHit" aria-label="Vorherige Fundstelle">‹</button>
+            <button id="nextHit" aria-label="Nächste Fundstelle">›</button>
+          </div>
+          <div id="hitList"></div>
+        </aside>
+        <section>
+          <strong id="nameA"></strong>
+          <div
+            id="bookA"
+            class="book"
+            tabindex="0"
+            aria-labelledby="nameA"
+          ></div>
+        </section>
+        <section>
+          <strong id="nameB"></strong>
+          <div
+            id="bookB"
+            class="book"
+            tabindex="0"
+            aria-labelledby="nameB"
+          ></div>
+        </section>
+      </div>
+    </dialog>
     <dialog id="bounds">
       <div class="row">
         <h2 style="margin: 0 auto 0 0">Rand einstellen</h2>
@@ -714,6 +924,7 @@
         <button id="prevOpen">Vorheriger offener Block</button>
         <button id="ignoreDetail">Ignorieren</button>
         <button id="nextOpen">Nächster offener Block</button>
+        <button id="detailResult">Ergebnis nebeneinander</button>
         <button id="homePage">Zu den Fundstellen</button>
         <form method="dialog"><button>Schließen</button></form>
       </div>
@@ -923,6 +1134,14 @@
         Ausschnitte zurück. Ein Klick außerhalb schließt die Vorschau. Ein
         Strich markiert die Stelle, an der Text fehlt. Bei längeren Änderungen
         öffnet der Seitenknopf die erste betroffene Seite.
+      </p>
+      <h2>Ergebnis nebeneinander</h2>
+      <p>
+        Scrolle durch beide PDFs und wähle eine Bewertung, um die Liste und
+        Markierungen zu filtern. Ignorierte Stellen bleiben unmarkiert.
+        Klicke auf eine Fundstelle oder nutze ← und →, um beide Originale
+        an der Änderung auszurichten. Schalte „Synchron scrollen“ aus, um die
+        PDFs unabhängig zu bewegen.
       </p>
       <p>
         Leerraum, Zeilenumbrüche und Layout werden ignoriert. Über „Rand

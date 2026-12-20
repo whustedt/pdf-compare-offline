@@ -31,6 +31,7 @@ def fixtures(directory):
 
 
 def run(browser, url, files, parallel, method="ocr"):
+    directory = files[0].parent
     tab = browser.new_page(viewport={"width": 1366, "height": 800})
     tab.set_default_timeout(120_000)
     errors = []
@@ -120,7 +121,60 @@ def run(browser, url, files, parallel, method="ocr"):
         assert tab.inner_text("#caption") == "Änderung 02"
         tab.click("#nextOpen")
         assert tab.inner_text("#caption") == "Änderung 03"
+        # The result view includes rated items even after the open queue is empty.
+        for status in ["Relevant", "Akzeptiert", "Unsicher", "Relevant",
+                       "Akzeptiert", "Unsicher", "Relevant"]:
+            tab.select_option("#rating", status)
+            if not tab.is_disabled("#nextOpen"):
+                tab.click("#nextOpen")
+        tab.fill("#comment", "Betrag nachfragen")
+        assert tab.is_disabled("#nextOpen")
+        tab.click("#detailResult")
+        assert tab.inner_text("#hitCount") == "7 Fundstellen"
+        assert "Betrag nachfragen" in tab.inner_text("#hitList")
+        assert tab.locator("#hitList button[aria-current]").inner_text().startswith("2 ·")
+        assert tab.locator("#bookA .band").count() == 7
+        assert tab.locator("#bookB .band").count() == 7
+        assert "Relevant (3)" in tab.inner_text("#categories")
+        assert "Ignoriert" not in tab.inner_text("#categories")
+        tab.wait_for_selector("#bookA canvas")
+        tab.wait_for_selector("#bookB canvas")
+        tab.screenshot(path=str(directory / "ergebnis.png"))
+        tab.click('#categories button[value="Relevant"]')
+        assert tab.locator("#hitList button").count() == 3
+        assert tab.locator("#bookB .band").count() == 3
+        tab.click("#nextHit")
+        assert "3 · Relevant" in tab.inner_text("#hitList button[aria-current]")
+        tab.keyboard.press("ArrowLeft")
+        assert "2 · Relevant" in tab.inner_text("#hitList button[aria-current]")
+        tab.locator("#hitList button").last.click()
+        tab.wait_for_selector('#bookA [data-page="3"] canvas')
+        assert tab.eval_on_selector("#bookA", "v=>v.scrollTop>v.clientHeight")
+        tab.eval_on_selector("#bookA", "v=>v.scrollTop=0")
+        tab.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        assert tab.eval_on_selector("#bookB", "v=>v.scrollTop===0")
+        tab.uncheck("#resultSync")
+        tab.eval_on_selector("#bookB", "v=>v.scrollTop=200")
+        tab.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        assert tab.eval_on_selector("#bookB", "v=>v.scrollTop===200")
+        assert tab.eval_on_selector("#bookA", "v=>v.scrollTop===0")
+        tab.click('#categories button[value="Offen"]')
+        assert tab.locator(".book .band").count() == 0
         tab.keyboard.press("Escape")
+        assert tab.is_visible("#source")
+        tab.keyboard.press("Escape")
+        tab.check("#showIgnored")
+        tab.select_option("#statusFilter", "Unsicher")
+        tab.click("#resultView")
+        assert tab.inner_text("#hitCount") == "2 Fundstellen"
+        tab.click('#categories button[value=""]')
+        assert tab.locator("#hitList button").count() == 7
+        tab.keyboard.press("Escape")
+        tab.uncheck("#showIgnored")
+        tab.select_option("#statusFilter", "")
+        for _ in range(7):
+            tab.click("#undo")
+
         with tab.expect_download() as download:
             tab.click("#export")
         report = download.value.path().read_text(encoding="utf-8")
@@ -133,6 +187,10 @@ def run(browser, url, files, parallel, method="ocr"):
             tab.click("#ignoreDetail")
         assert "ignoriert" in tab.inner_text("#caption")
         assert tab.is_disabled("#nextOpen")
+        tab.click("#detailResult")
+        assert tab.inner_text("#hitCount") == "0 Fundstellen"
+        assert not tab.locator(".book .band").count()
+        tab.keyboard.press("Escape")
         tab.click("#ignoreDetail")
         assert tab.inner_text("#caption") == "Änderung 08"
         assert tab.locator("article:visible").count() == 1
@@ -160,6 +218,13 @@ def run(browser, url, files, parallel, method="ocr"):
         tab.click("#apply")
         tab.wait_for_selector("#content:enabled")
         assert tab.locator("article").count() == 8
+    else:
+        tab.click("#resultView")
+        tab.wait_for_selector("#bookA canvas")
+        tab.wait_for_selector("#bookB canvas")
+        assert tab.inner_text("#hitCount") == "8 Fundstellen"
+        assert tab.locator("#bookB .band").count() >= 8
+        tab.keyboard.press("Escape")
     assert not errors, errors
     tab.close()
     return snapshot

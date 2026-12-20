@@ -33,7 +33,9 @@ async function extract(doc, k) {
         .normalize('NFKC')
         .replace(/[\u00ad\u200b]/g, '')
         .trim();
-    all.push(lines.filter((l) => l.text));
+    const pageLines = lines.filter((l) => l.text);
+    pageLines.ratio = v.width / v.height;
+    all.push(pageLines);
     p.cleanup();
   }
   return all;

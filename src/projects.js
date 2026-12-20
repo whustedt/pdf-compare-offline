@@ -113,6 +113,7 @@ document.addEventListener('keydown', (e) => {
   if (
     busy ||
     bounds.open ||
+    $('comparison').open ||
     $('info').open ||
     !visual.hidden ||
     e.altKey ||

@@ -46,6 +46,16 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 ![Ergebnis mit unvollständig gelesenen Seiten und Zahlenänderungen](docs/vergleich.png)
 ![Bewertung und Kommentar im Detail](docs/details.png)
 
+### Ergebnis nebeneinander
+
+Öffne **Ergebnis nebeneinander** in der Liste oder direkt in der Detailansicht. Die beiden PDFs lassen sich über Seiten hinweg synchron durchscrollen. Zum getrennten Ausrichten **Synchron scrollen** ausschalten und danach wieder einschalten.
+
+- **Alle** zeigt alle nicht ignorierten Änderungen. Die Schaltflächen **Relevant**, **Akzeptiert**, **Unsicher** und **Offen** zeigen die jeweilige Anzahl und filtern Liste und Markierungen gemeinsam. Ignorierte Stellen bleiben auch dann ausgeblendet, wenn sie in der Arbeitsliste eingeblendet sind. Der Originaltext bleibt sichtbar.
+- Die Seitenleiste zeigt Seitenzahlen, geänderten Wortlaut und Kommentare. Ein Klick auf eine Fundstelle oder eine farbige Markierung richtet beide Originale auf die Änderung aus. Mit ← und → springst du innerhalb der Auswahl weiter. Gestrichelte Balken markieren die Bezugszeile bei fehlendem Text.
+- Aus der Detailansicht öffnet sich die Übersicht an der ausgewählten Fundstelle. Aus der Liste übernimmt sie den Bewertungsfilter, sofern dieser keine ignorierten Stellen anfordert. Mit **Esc** kehrst du zur Prüfung zurück.
+
+![Ergebnis mit Kategorien, Kommentaren und beiden Originalen](docs/ergebnis.png)
+
 ### OCR-Fehlalarme
 
 Bei passenden Einzelwörtern und kurzen Änderungen innerhalb einer Zeile zeigt die Anwendung beim Scrollen Originalausschnitte und liest diese erneut. Bei identischen Ausschnitten oder übereinstimmenden Zweitlesungen kann **OCR prüfen** erscheinen. Solche Blöcke bleiben bis zur manuellen Entscheidung sichtbar.
@@ -82,6 +92,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.1.0.html` und `dist/pdf-compare-of
 | `src/compare.js`, `src/pipeline.js` | Textextraktion, Randprüfung, Vergleich und Seitenzuordnung |
 | `src/ocr.js` | OCR, Fortschritt und Zweitlesung |
 | `src/viewer.js`, `src/visual.js` | Detailansicht und Bildvergleich |
+| `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
 | `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
