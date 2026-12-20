@@ -127,7 +127,8 @@ async function extract(doc, k) {
   }
   return all;
 }
-function tokenize(pages) {
+function tokenize(pages, index) {
+  const limits = margins[index];
   const freq = new Map(),
     tokens = [];
   for (const page of pages) {
@@ -616,7 +617,8 @@ $('source').addEventListener('click', (e) => {
 $('source').addEventListener('close', () => {
   previewId++;
 });
-let limits = null,
+let margins = [null, null],
+  draftMargins,
   sampleId = 0;
 const bounds = $('bounds'),
   sample = $('sample'),
@@ -648,13 +650,13 @@ for (const [zone, key] of [
   ['north', 'upper'],
   ['south', 'lower'],
 ]) {
-  $(key).oninput = paint;
+  $(key).oninput = setManualMargins;
   const grip = $(zone).firstElementChild;
   function move(e) {
     const r = frame.getBoundingClientRect(),
       v = (e.clientY - r.top) / r.height;
     $(key).value = (zone === 'north' ? v : 1 - v) * 100;
-    paint();
+    setManualMargins();
   }
   grip.onpointerdown = (e) => {
     grip.setPointerCapture(e.pointerId);
@@ -704,7 +706,27 @@ $('forward').onclick = () => {
   sample.stepUp();
   renderSample();
 };
-which.onchange = sample.onchange = renderSample;
+function setManualMargins() {
+  draftMargins[which.value] = [+$('upper').value, +$('lower').value];
+  $('auto').checked = false;
+  paint();
+}
+function showMargins() {
+  const values = draftMargins[which.value];
+  $('auto').checked = !values;
+  $('upper').value = values?.[0] ?? 10.5;
+  $('lower').value = values?.[1] ?? 10;
+  paint();
+}
+$('auto').onchange = () => {
+  if ($('auto').checked) draftMargins[which.value] = null;
+  else setManualMargins();
+};
+sample.onchange = renderSample;
+which.onchange = () => {
+  showMargins();
+  renderSample();
+};
 $('edit').onclick = () => {
   if (!docs.some(Boolean)) {
     say('Bitte zuerst mindestens eine PDF auswählen.');
@@ -712,24 +734,26 @@ $('edit').onclick = () => {
   }
   for (let i = 0; i < 2; i++) which.options[i].disabled = !docs[i];
   if (!docs[+which.value]) which.value = docs[0] ? '0' : '1';
-  $('upper').value = limits?.[0] ?? 10.5;
-  $('lower').value = limits?.[1] ?? 10;
-  paint();
+  draftMargins = margins.slice();
+  showMargins();
   bounds.showModal();
   renderSample();
 };
 $('dismiss').onclick = () => bounds.close();
-function applyMargins(values) {
-  limits = values;
-  $('edges').checked = true;
-  $('edgeLabel').textContent = values
-    ? 'Rand oben ' + values[0] + ' % · unten ' + values[1] + ' %'
+function updateMarginLabel() {
+  $('edgeLabel').textContent = margins.some(Boolean)
+    ? margins.map((values, i) => (i ? 'B: ' : 'A: ') + (values
+        ? 'oben ' + values[0] + ' %, unten ' + values[1] + ' %'
+        : 'automatisch')).join(' · ')
     : 'Rand automatisch filtern';
+}
+$('apply').onclick = () => {
+  margins = draftMargins;
+  $('edges').checked = true;
+  updateMarginLabel();
   bounds.close();
   if (max) analyze();
-}
-$('apply').onclick = () => applyMargins([+$('upper').value, +$('lower').value]);
-$('auto').onclick = () => applyMargins(null);
+};
 const panes = $('panes'),
   source = $('source');
 let panels = [];
@@ -871,16 +895,20 @@ function syncReview() {
   $('nextOpen').disabled = nextPending() < 0;
 }
 $('ignoreDetail').onclick = () => {
-  toggleGroup(changes[selectedIndex]);
+  const group = changes[selectedIndex];
+  toggleGroup(group);
+  if (ignored.has(group.key) && openNextPending()) return;
   syncReview();
   panels.forEach(paintPanel);
 };
-$('nextOpen').onclick = () => {
+$('nextOpen').onclick = openNextPending;
+function openNextPending() {
   const i = nextPending();
-  if (i < 0) return;
+  if (i < 0) return false;
   while (shown <= i) more();
   openSource(item(changes[i]).sides, i + 1);
-};
+  return true;
+}
 function openSource(sides, num) {
   selectedIndex = num - 1;
   syncReview();
@@ -1448,6 +1476,8 @@ async function openFiles(files, i) {
       $('showIgnored').checked = false;
       scanCache[i] = [];
       raw[i] = null;
+      margins[i] = null;
+      updateMarginLabel();
       names[i] = f.name;
       docs[i] = d;
       labels[i].querySelector('span').textContent = f.name;
