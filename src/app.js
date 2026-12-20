@@ -553,12 +553,16 @@ async function openFiles(files, i) {
   current = null;
   sheet.hidden = true;
   $('empty').hidden = false;
+  let phase;
   try {
     for (const f of [...files].slice(0, 2 - i)) {
       msg('Öffne PDF ' + (i ? 'B' : 'A') + ' …');
       say('Öffne PDF …');
+      phase = 'Datei konnte nicht gelesen werden.';
       const data = await f.arrayBuffer();
+      phase = 'Prüfsumme konnte nicht berechnet werden.';
       const id = await fingerprint(data);
+      phase = 'PDF-Verarbeitung im Browser fehlgeschlagen.';
       const task = pdf.getDocument({
         data,
         BinaryDataFactory: DataFactory,
@@ -566,6 +570,7 @@ async function openFiles(files, i) {
         isEvalSupported: false,
       });
       task.onPassword = (send, reason) => {
+        phase = 'Passworteingabe abgebrochen oder Passwort ungültig.';
         const pw = prompt(
           (reason === 2 ? 'Passwort falsch. ' : '') + 'Passwort für ' + f.name,
         );
@@ -598,7 +603,10 @@ async function openFiles(files, i) {
     msg(
       'PDF ' +
         (i ? 'B' : 'A') +
-        ' konnte nicht geöffnet werden. Bitte Datei und Passwort prüfen.',
+        ' konnte nicht geöffnet werden. ' +
+        (e.name === 'InvalidPDFException'
+          ? 'Ungültige oder beschädigte PDF.'
+          : phase),
     );
     current = null;
     sheet.hidden = true;

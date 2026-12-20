@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- PDFs lassen sich auch bei einem Start per Base64-Daten-URL ohne Web Crypto öffnen. Die SHA-256-Dateikennungen gespeicherter Projekte bleiben kompatibel.
 - Tesseract.js und OCR-Kern auf 7.0.0 sowie jsdiff auf 9.0.0 aktualisiert.
 - Abhängigkeiten gruppiert und die Synchronisierung der Offline-Dateien mit dem Browsertest verbunden.
 

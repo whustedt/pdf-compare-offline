@@ -43,6 +43,7 @@ def build():
                    "\n\nDrittkomponenten\n" + notices)
     for key, content in {
         "NOTICES_TEXT": html.escape(notices),
+        "SHA256_CODE": (VENDOR / "sha256.min.js").read_text(encoding="utf-8"),
         "JSDIFF_CODE": (VENDOR / "diff.min.js").read_text(encoding="utf-8"),
         "TESSERACT_CODE": (VENDOR / "tesseract.min.js").read_text(encoding="utf-8"),
         "APP_CODE": app,

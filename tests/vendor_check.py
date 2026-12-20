@@ -9,18 +9,20 @@ root = Path(__file__).resolve().parents[1]
 npm = root / "node_modules"
 vendor = root / "vendor"
 sources = {
+    "sha256.min.js": "js-sha256/build",
     "diff.min.js": "diff/dist",
     "worker.min.js": "tesseract.js/dist",
     "tesseract.min.js": "tesseract.js/dist",
     "tesseract-core-simd-lstm.wasm.js": "tesseract.js-core",
     "deu.traineddata.gz": "@tesseract.js-data/deu/4.0.0_best_int",
-    "pdf.min.mjs": "pdfjs-dist/build",
-    "pdf.worker.min.mjs": "pdfjs-dist/build",
+    "pdf.min.mjs": "pdfjs-dist/legacy/build",
+    "pdf.worker.min.mjs": "pdfjs-dist/legacy/build",
 }
 labels = {
     "PDF.js": "pdfjs-dist",
     "Tesseract.js": "tesseract.js",
     "Tesseract.js-core": "tesseract.js-core",
+    "js-sha256": "js-sha256",
     "jsdiff": "diff",
     "@tesseract.js-data/deu": "@tesseract.js-data/deu",
 }

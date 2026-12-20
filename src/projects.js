@@ -150,10 +150,18 @@ function clearProject() {
   $('statusFilter').value = $('kind').value = '';
 }
 async function fingerprint(file) {
-  const digest = await crypto.subtle.digest('SHA-256', file);
-  return Array.from(new Uint8Array(digest), (n) =>
-    n.toString(16).padStart(2, '0'),
-  ).join('');
+  // Shortcuts can open the HTML as a data: URL without Web Crypto.
+  if (globalThis.crypto?.subtle) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', file);
+      return Array.from(new Uint8Array(digest), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('');
+    } catch {
+      // Some browser contexts expose the API but reject digest().
+    }
+  }
+  return globalThis.sha256(file);
 }
 function download(name, body, type) {
   const a = document.createElement('a');
