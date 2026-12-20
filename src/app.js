@@ -43,7 +43,7 @@ let page = 1,
 function lock(b) {
   busy = b;
   $('audit').inert = $('settings').inert = b;
-  $('manage').inert = b;
+  $('manage').inert = $('savePanel').inert = b;
   $('cards').inert = b;
   for (const el of document.querySelectorAll(
     '#bar select,#bar input,#bar button:not(#export)',
@@ -78,15 +78,30 @@ function tab(image) {
   results.hidden = image;
   $('content').classList.toggle('active', !image);
   $('visual').classList.toggle('active', image);
-  for (const el of document.querySelectorAll('#bar label,#export,#edit'))
-    el.hidden = image;
+  $('options').hidden = image;
+  if (image) setPanel('options', false);
   if (image && max && !current && !busy) show(page);
   if (image) resize();
+}
+function setPanel(id, open) {
+  const button = $(id);
+  $(button.getAttribute('aria-controls')).hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+}
+for (const id of ['options', 'saveMenu', 'filters']) {
+  $(id).onclick = () => {
+    const open = $(id).getAttribute('aria-expanded') !== 'true';
+    if (id !== 'filters')
+      setPanel(id === 'options' ? 'saveMenu' : 'options', false);
+    setPanel(id, open);
+  };
 }
 $('content').onclick = () => tab(false);
 $('visual').onclick = () => tab(true);
 function reset() {
   $('audit').replaceChildren();
+  setPanel('saveMenu', false);
+  $('saveMenu').hidden = true;
   $('autosave').disabled = $('recover').disabled = $('forget').disabled = true;
   summary.classList.remove('warn');
   $('resume').hidden = true;
@@ -195,6 +210,13 @@ function refresh() {
   $('progress').value = done;
   $('done').textContent = done + ' von ' + changes.length + ' geprüft';
   const count = changes.filter((g) => ignored.has(g.key)).length;
+  const filtered =
+    ['search', 'kind', 'risk', 'statusFilter'].some((id) => $(id).value) ||
+    $('stars').checked ||
+    $('showIgnored').checked;
+  $('filters').textContent = filtered
+    ? 'Filter · ' + ($('overview').options.length - 1) + ' Treffer'
+    : 'Filtern & suchen';
   $('manage').hidden = !changes.length;
   $('showCount').textContent = 'Ignorierte anzeigen (' + count + ')';
   $('restore').disabled = !count;
@@ -492,9 +514,12 @@ async function analyze() {
       (gaps.length
         ? 'Achtung, ohne auswertbaren Text: ' + gaps.join(' · ') + '. '
         : '') +
-      'Rot zeigt den alten Wortlaut, Grün den neuen. Seitenangaben öffnen das Original. ' +
-      (data[0].ignored + data[1].ignored) +
-      ' Randzeilen ausgeblendet.';
+      'Rot zeigt den alten Wortlaut, Grün den neuen.' +
+      (data[0].ignored + data[1].ignored
+        ? ' ' +
+          (data[0].ignored + data[1].ignored) +
+          ' Randzeilen ausgeblendet.'
+        : '');
     more();
     $('export').disabled = false;
     backupControls();
@@ -509,6 +534,8 @@ async function analyze() {
         : 'Vergleich fehlgeschlagen. Andere Textquelle wählen oder in aktuellem Chrome öffnen.',
     );
   } finally {
+    $('saveMenu').hidden = !max;
+    $('reports').hidden = !changes.length;
     lock(false);
   }
 }

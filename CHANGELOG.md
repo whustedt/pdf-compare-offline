@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Die Hintergrundseite bleibt beim Scrollen der Originale stehen. Nach dem Schließen kehrt die Liste zur vorherigen Position zurück.
+- Die Oberfläche zeigt Einstellungen, Filter und Speicherfunktionen erst bei Bedarf. Gespeicherte Projekte heißen jetzt Prüfstände und bleiben kompatibel.
 - Originale zeigen geänderte Wörter, soweit Positionsdaten vorliegen. Mobil stehen gemeinsamer Zoom, Wischgesten und eine speichersparende Detailansicht mit Vorladen bereit.
 - Prüfhinweise, Sammelbewertungen, Lesezeichen, Fortschritt, Suche, eigene Kategorien, Profile und Dunkelmodus ergänzt. Kommentare und Bewertungen lassen sich rückgängig machen und wiederholen.
 - Optional lokal sichern und frühere Bewertungen bei gleichbleibendem PDF A für eine neue Fassung übernehmen.

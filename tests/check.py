@@ -48,6 +48,7 @@ def run(browser, url, files, parallel, method="ocr"):
     tab.goto(url)
     tab.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
     assert tab.title() == tab.inner_text("h1") == f"PDF Compare Offline {VERSION}"
+    tab.click("#options")
     tab.select_option("#method", method)
     tab.locator("#parallel").set_checked(parallel)
     start = perf_counter()
@@ -77,6 +78,7 @@ def run(browser, url, files, parallel, method="ocr"):
         move(0, 0, 65)
         before = positions()
         assert before[0][1] > start_pos[0][1] and before[1] == start_pos[1]
+        tab.click("#toggleTools")
         tab.check("#syncScroll")
         assert positions() == before
         move(0, 0, 80)
@@ -131,6 +133,8 @@ def run(browser, url, files, parallel, method="ocr"):
                 tab.click("#nextOpen")
         tab.fill("#comment", "Betrag nachfragen")
         assert tab.is_disabled("#nextOpen")
+        if not tab.is_visible("#detailResult"):
+            tab.click("#toggleTools")
         tab.click("#detailResult")
         assert tab.inner_text("#hitCount") == "7 Fundstellen"
         assert "Betrag nachfragen" in tab.inner_text("#hitList")
@@ -165,6 +169,7 @@ def run(browser, url, files, parallel, method="ocr"):
         tab.keyboard.press("Escape")
         assert tab.is_visible("#source")
         tab.keyboard.press("Escape")
+        tab.click("#filters")
         tab.check("#showIgnored")
         tab.select_option("#statusFilter", "Unsicher")
         tab.click("#resultView")
@@ -179,6 +184,7 @@ def run(browser, url, files, parallel, method="ocr"):
         for _ in range(7):
             tab.click("#undo")
 
+        tab.click("#saveMenu")
         with tab.expect_download() as download:
             tab.click("#export")
         report = download.value.path().read_text(encoding="utf-8")
@@ -191,6 +197,8 @@ def run(browser, url, files, parallel, method="ocr"):
             tab.click("#ignoreDetail")
         assert "ignoriert" in tab.inner_text("#caption")
         assert tab.is_disabled("#nextOpen")
+        if not tab.is_visible("#detailResult"):
+            tab.click("#toggleTools")
         tab.click("#detailResult")
         assert tab.inner_text("#hitCount") == "0 Fundstellen"
         assert not tab.locator(".book .band").count()
@@ -201,6 +209,7 @@ def run(browser, url, files, parallel, method="ocr"):
         tab.keyboard.press("Escape")
         tab.click("#restore")
 
+        tab.click("#options")
         tab.click("#edit")
         tab.fill("#upper", "30")
         tab.select_option("#which", "1")
@@ -241,6 +250,7 @@ def check_reflow(browser, directory):
     tab.context.set_offline(True)
     tab.goto(APP.as_uri())
     tab.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
+    tab.click("#options")
     tab.select_option("#method", "pdf")
     entries = [f"Artikel {i} regelt die Vergütung im Monat August." for i in range(1, 25)]
     for variant in range(3):
@@ -273,6 +283,7 @@ def check_review(browser, directory):
     tab.context.set_offline(True)
     tab.goto(APP.as_uri())
     tab.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
+    tab.click("#options")
     tab.select_option("#method", "pdf")
 
     def load(k, path):
@@ -309,6 +320,7 @@ def check_review(browser, directory):
     marks = tab.locator("article mark").all_text_contents()
     for word in ["2025", "2026", "105", "106", "30", "90", "nicht", "10"]:
         assert any(word in text for text in marks), (word, marks)
+    tab.click("#filters")
     tab.select_option("#kind", "Zahlen")
     assert tab.locator("article:visible").count() > 0
     tab.select_option("#kind", "")
@@ -330,6 +342,7 @@ def check_review(browser, directory):
     tab.screenshot(path=str(directory / "details.png"))
     tab.keyboard.press("Escape")
     with tab.expect_download() as save:
+        tab.click("#saveMenu")
         tab.click("#projectSave")
     project = directory / "test.json"
     save.value.save_as(project)
@@ -340,6 +353,7 @@ def check_review(browser, directory):
     assert tab.input_value("#comment") == "Betrag <prüfen>"
     tab.keyboard.press("Escape")
     with tab.expect_download() as save:
+        tab.click("#saveMenu")
         tab.click("#report")
     assert "Betrag &lt;prüfen&gt;" in save.value.path().read_text()
     tab.click("#visual")
@@ -348,6 +362,7 @@ def check_review(browser, directory):
     tab.wait_for_selector("#next:enabled")
     assert "A – ↔ B 2" in tab.inner_text("#pairLabel")
     tab.click("#content")
+    tab.click("#options")
     tab.select_option("#method", "auto")
     tab.wait_for_selector("#cancel:visible")
     tab.click("#cancel")

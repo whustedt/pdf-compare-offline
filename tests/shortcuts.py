@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from check import APP, fixtures
 
 
@@ -32,17 +32,35 @@ def verify(browser, files, html):
     print("Web Crypto available:", available, flush=True)
     if not direct:
         assert not available
+    assert not page.is_visible("#method")
+    page.click("#options")
     page.select_option("#method", "pdf")
+    page.click("#options")
     for k, path in enumerate(files):
         page.locator(".file input").nth(k).set_input_files(path)
         page.wait_for_selector("#content:enabled")
         assert "konnte nicht" not in page.inner_text("#summary"), page.inner_text("#summary")
     assert page.locator("article").count() == 8, page.inner_text("#results")[:300]
     assert page.is_disabled("#autosave")
-    page.locator(".side button").first.click()
+    for control in ("#profiles", "#projectSave", "#risk", "#parallel", "#report"):
+        assert not page.is_visible(control)
+    trigger = page.locator(".side button").first
+    trigger.evaluate("el => el.scrollIntoView({block:'start'})")
+    offset = page.evaluate("window.scrollY")
+    assert offset > 0
+    trigger.click()
+    expect(page.locator("body")).to_have_css("position", "fixed")
+    page.wait_for_selector("#panes canvas:not([hidden]) >> nth=1")
+    page.locator(".paperView").first.evaluate("v => v.scrollTop=50")
+    assert page.locator(".paperView").first.evaluate("v=>v.scrollTop") == 50
+    assert abs(page.evaluate("document.body.getBoundingClientRect().top") + offset) < 1
     assert not page.is_visible("#magnify")
     page.click("#toggleTools")
     assert page.is_visible("#magnify")
+    page.click("#detailResult")
+    page.click("#comparison form button")
+    expect(page.locator("#source")).to_be_visible()
+    expect(page.locator("body")).to_have_css("position", "fixed")
     page.click("#toggleTools")
     comment = "Betrag prüfen"
     page.evaluate("window.firstOption = document.querySelector('#overview option')")
@@ -55,6 +73,8 @@ def verify(browser, files, html):
     assert page.input_value("#comment") == comment
     page.click("#source form button")
 
+    expect(page.locator("body")).to_have_css("position", "static")
+    assert abs(page.evaluate("window.scrollY") - offset) <= 1
     page.click("#resultView")
     assert not page.is_visible("#hitList")
     a, b = [page.locator(book).bounding_box() for book in ("#bookA", "#bookB")]
@@ -71,6 +91,7 @@ def verify(browser, files, html):
     a, b = [page.locator(book).bounding_box() for book in ("#bookA", "#bookB")]
     assert a["width"] >= 400 and a["height"] >= 290 and b["x"] > a["x"]
     page.click("#comparison form button")
+    page.click("#saveMenu")
     with page.expect_download() as save:
         page.click("#projectSave")
     project = json.loads(save.value.path().read_text())

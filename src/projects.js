@@ -298,7 +298,7 @@ async function loadProject(file) {
       );
   } catch {
     alert(
-      'Projekt ungültig oder andere PDFs. Bitte Originaldateien in gleicher Reihenfolge öffnen.',
+      'Prüfstand ungültig oder andere PDFs. Bitte Originaldateien in gleicher Reihenfolge öffnen.',
     );
   }
 }

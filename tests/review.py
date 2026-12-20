@@ -24,7 +24,9 @@ def open_page(browser):
             if r.url.startswith(("http:", "https:", "ws:", "wss:")) else None)
     page.goto(APP.as_uri())
     page.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
+    page.click("#options")
     page.select_option("#method", "pdf")
+    page.click("#options")
     return page, errors
 
 
@@ -57,7 +59,9 @@ def exercise(browser, folder):
     page, errors = open_page(browser)
     paths = fixtures(folder)
     load(page, paths)
-    page.click("#settings summary")
+    capture(page, "overview")
+    page.click("#options")
+    page.click("#presets summary")
     page.once("dialog", lambda d: d.accept("Eigener Test"))
     page.click("#saveProfile")
     page.select_option("#method", "auto")
@@ -66,13 +70,18 @@ def exercise(browser, folder):
     page.wait_for_selector("#content:enabled")
     assert page.input_value("#method") == "pdf"
     page.click("#deleteProfile")
+    page.click("#customize summary")
     page.fill("#categoryName", "Juristisch")
     page.click("#addCategory")
+    page.click("#saveMenu")
+    page.click("#localBackup summary")
     page.check("#autosave")
-    page.click("#settings summary")
+    page.click("#saveMenu")
+    page.click("#filters")
     page.select_option("#risk", "Datum")
     assert page.locator("article:visible").count() == 8
     page.locator(".side button").first.click()
+    page.click("#toggleTools")
     page.click("#bookmark")
     page.fill("#comment", "Betrag <prüfen>")
     page.locator("#comment").blur()
@@ -96,9 +105,13 @@ def exercise(browser, folder):
     expect(page.locator("article:visible")).to_have_count(1)
     page.fill("#search", "")
     expect(page.locator("article:visible")).to_have_count(8)
+    page.click("#options")
     page.click("#theme")
+    page.click("#options")
     capture(page, "dark")
+    page.click("#options")
     page.click("#theme")
+    page.click("#saveMenu")
     page.check("#onlyRelevant")
     page.click("#printReport")
     page.wait_for_selector("#printNow:enabled")
@@ -117,7 +130,7 @@ def exercise(browser, folder):
     save.value.save_as(project)
     data = json.loads(project.read_text())
     assert len(data["matches"]) == 8 and len(data["stars"]) == 1
-    page.click("#settings summary")
+    assert page.is_visible("#recover")
     # Undo and immediately recover within one event turn, before autosave runs.
     saved = page.evaluate("JSON.stringify(localStorage)")
     page.once("dialog", lambda d: d.accept())
@@ -131,10 +144,13 @@ def exercise(browser, folder):
     assert not page.is_checked("#autosave")
     page.click("#source form button")
     page.once("dialog", lambda d: d.accept())
+    page.click("#saveMenu")
     page.click("#forget")
     assert page.is_disabled("#recover")
-    page.click("#settings summary")
+    page.click("#saveMenu")
     page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("window.scrollTo(0,0)")
+    capture(page, "mobile-overview")
     page.click("#resultView")
     page.wait_for_selector("#bookA canvas")
     # Compare rendered overlay coordinates with the original PDF text bounds.
@@ -183,7 +199,10 @@ def exercise(browser, folder):
     # Make the old context of the second date ambiguous with the third.
     data["matches"][1]["context"] = data["matches"][2]["context"]
     project.write_text(json.dumps(data))
+    page.click("#saveMenu")
+    page.click("#priorVersion summary")
     page.set_input_files("#previous", project)
+
     page.wait_for_selector("#transfer[open]")
     # Dates with repeated, indistinguishable context need manual selection.
     assert page.locator("#candidates select").count() > 0
@@ -195,6 +214,7 @@ def exercise(browser, folder):
     for choice in page.locator("#candidates select").all()[1:]:
         choice.select_option("")
     page.click("#acceptTransfer")
+    page.click("#saveMenu")
     assert "1 von" in page.inner_text("#done")
     assert "Betrag <prüfen>" in page.locator("article .meta").first.inner_text()
     page.click("#undo")
@@ -207,6 +227,7 @@ def exercise(browser, folder):
     page.locator(".side button").first.click()
     page.select_option("#rating", "Relevant")
     page.click("#source form button")
+    page.click("#saveMenu")
     with page.expect_download() as save:
         page.click("#projectSave")
     current = json.loads(save.value.path().read_text())
@@ -251,6 +272,7 @@ def benchmark(browser, folder):
     print(metrics, flush=True)
     (OUTPUT / "metrics.json").write_text(json.dumps(metrics))
     assert elapsed < 90 and metrics["heap_bytes"] < 512 * 1024**2
+    page.click("#filters")
     page.select_option("#risk", "Betrag")
     assert "80 Fundstellen" in page.locator("#overview option").first.inner_text()
     for name in ("Negation", "Verpflichtung"):

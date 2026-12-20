@@ -474,8 +474,7 @@
       </svg>
       <h1>APP_DISPLAY_NAME</h1>
       <small>Offline · Alle Dateien bleiben auf deinem Gerät</small>
-      <button id="theme" aria-pressed="false">Dunkelmodus</button
-      ><button id="help">Hilfe</button>
+      <button id="help">Hilfe</button>
     </header>
     <div class="files">
       <label class="file">
@@ -494,86 +493,129 @@
     <div id="bar">
       <button id="content" class="active">Inhalt</button>
       <button id="visual">Seitenbild</button>
-      <label>
-        Textquelle
-        <select id="method">
-          <option value="ocr">Bild lesen (OCR · Deutsch)</option>
-          <option value="auto">Automatisch</option>
-          <option value="pdf">PDF-Text</option>
-        </select>
-      </label>
-      <label
-        title="Zwei OCR-Worker bei ausreichenden Ressourcen. Gilt ab dem nächsten Einlesen."
+      <button
+        hidden
+        id="saveMenu"
+        aria-expanded="false"
+        aria-controls="savePanel"
       >
-        <input type="checkbox" id="parallel" checked />
-        Parallele OCR
-      </label>
-      <label>
-        <input id="edges" type="checkbox" checked />
-        <span id="edgeLabel">Rand automatisch filtern</span>
-      </label>
-      <button id="edit">Rand einstellen</button>
-      <label>
-        <input type="checkbox" checked id="join" />
-        Silbentrennung glätten
-      </label>
-      <label>
-        <input id="group" type="checkbox" checked />
-        Nach Absatz gruppieren
-      </label>
-      <div class="row">
-        <button id="projectSave">Projekt sichern</button>
-        <button id="projectLoad">Projekt laden</button
-        ><input hidden type="file" id="projectFile" accept=".json" />
-        <button id="export" disabled>Textbericht sichern</button>
-      </div>
+        Speichern &amp; laden</button
+      ><button id="options" aria-expanded="false" aria-controls="settings">
+        Einstellungen
+      </button>
     </div>
-    <details id="settings">
-      <summary>Profile, Kategorien und Projektsicherung</summary>
+    <div id="settings" hidden>
       <div class="row">
+        <label>
+          Textquelle
+          <select id="method">
+            <option value="ocr">Bild lesen (OCR · Deutsch)</option>
+            <option value="auto">Automatisch</option>
+            <option value="pdf">PDF-Text</option>
+          </select>
+        </label>
         <label
-          >Vergleichsprofil
-          <select id="profiles"></select
-        ></label>
-        <button id="applyProfile">Anwenden</button
-        ><button id="saveProfile">Als Profil merken</button>
-        <button id="deleteProfile">Profil löschen</button>
-      </div>
-      <div class="row">
-        <label
-          >Kategorie
-          <input id="categoryName" maxlength="28" placeholder="z. B. Rückfrage"
-        /></label>
-        <input
-          aria-label="Farbe"
-          type="color"
-          id="categoryColor"
-          value="#7437bd"
-        /><button id="addCategory">Hinzufügen</button>
-      </div>
-      <div class="row">
-        <label
-          ><input id="autosave" type="checkbox" />Automatisch lokal
-          sichern</label
+          title="Zwei OCR-Worker bei ausreichenden Ressourcen. Gilt ab dem nächsten Einlesen."
         >
-        <button id="recover">Sicherung laden</button
-        ><button id="forget">Sicherung löschen</button>
-        <small id="backupStatus" role="status"></small>
+          <input type="checkbox" id="parallel" checked />
+          Parallele OCR
+        </label>
+        <label>
+          <input id="edges" type="checkbox" checked />
+          <span id="edgeLabel">Rand automatisch filtern</span>
+        </label>
+        <button id="edit">Rand einstellen</button>
+        <label>
+          <input type="checkbox" checked id="join" />
+          Silbentrennung glätten
+        </label>
+        <label>
+          <input id="group" type="checkbox" checked />
+          Nach Absatz gruppieren
+        </label>
       </div>
-      <small
-        >Lokale Sicherungen enthalten Textstellen und Kommentare im Klartext.
-        Nur auf eigenen Geräten aktivieren. Bei privaten Fenstern und Daten-URLs
-        bitte „Projekt sichern“ verwenden.</small
-      >
       <div class="row">
-        <button id="migrate">Bewertungen aus früherer Version übernehmen</button
-        ><input id="previous" type="file" accept=".json" hidden />
+        <button id="theme" aria-pressed="false">Dunkelmodus</button>
+      </div>
+      <details id="presets">
+        <summary>Einstellungen wiederverwenden</summary>
+        <div class="row">
+          <label
+            >Vorlage
+            <select id="profiles"></select
+          ></label>
+          <button id="applyProfile">Anwenden</button
+          ><button id="saveProfile">Als Vorlage merken</button>
+          <button id="deleteProfile">Vorlage löschen</button>
+        </div>
+      </details>
+      <details id="customize">
+        <summary>Eigene Bewertung hinzufügen</summary>
+        <div class="row">
+          <label
+            >Kategorie
+            <input
+              id="categoryName"
+              maxlength="28"
+              placeholder="z. B. Rückfrage"
+          /></label>
+          <input
+            aria-label="Farbe"
+            type="color"
+            id="categoryColor"
+            value="#7437bd"
+          /><button id="addCategory">Hinzufügen</button>
+        </div>
+      </details>
+    </div>
+    <div id="savePanel" hidden>
+      <div class="row">
+        <button id="projectSave">Prüfstand speichern</button>
+        <button id="projectLoad">Prüfstand laden</button>
+        <input hidden type="file" id="projectFile" accept=".json" />
         <small
-          >Gleiches PDF A und neue Fassung als PDF B öffnen, dann die vorherige
-          Projektdatei wählen.</small
+          >Zum Weiterarbeiten dieselben PDFs öffnen und die gespeicherte Datei
+          laden.</small
         >
       </div>
-    </details>
+      <div class="row" id="reports">
+        <button id="printReport">PDF / Drucken</button>
+        <button id="report">Bericht als HTML</button>
+        <label
+          ><input type="checkbox" id="onlyRelevant" />Nur „Relevant“ im PDF- und
+          HTML-Bericht</label
+        >
+        <button id="export" disabled>Text ohne ignorierte Stellen</button>
+      </div>
+      <details id="localBackup">
+        <summary>Auf diesem Gerät automatisch sichern</summary>
+        <div class="row">
+          <label
+            ><input id="autosave" type="checkbox" />Automatisch lokal
+            sichern</label
+          >
+          <button id="recover">Sicherung laden</button
+          ><button id="forget">Sicherung löschen</button>
+          <small id="backupStatus" role="status"></small>
+        </div>
+        <small
+          >Lokale Sicherungen enthalten Textstellen und Kommentare im Klartext.
+          Nur auf eigenen Geräten aktivieren. Bei privaten Fenstern und
+          Daten-URLs bitte „Prüfstand speichern“ verwenden.</small
+        >
+      </details>
+      <details id="priorVersion">
+        <summary>Bewertungen auf eine neue Fassung übertragen</summary>
+        <div class="row">
+          <button id="migrate">Früheren Prüfstand wählen</button
+          ><input id="previous" type="file" accept=".json" hidden />
+          <small
+            >Gleiches PDF A und neue Fassung als PDF B öffnen, dann den früheren
+            Prüfstand wählen.</small
+          >
+        </div>
+      </details>
+    </div>
     <dialog id="transfer">
       <h2>Bewertungen übernehmen</h2>
       <p id="transferInfo"></p>
@@ -589,14 +631,21 @@
         Zwei PDFs auswählen oder oben ablegen
       </div>
       <small id="detail">
-        Der Textvergleich folgt dem Wortlaut über Seitenumbrüche hinweg. Die
-        deutsche Texterkennung liest beide Seitenbilder direkt auf deinem Gerät.
+        Der Vergleich startet automatisch und bleibt auf deinem Gerät.
       </small>
       <div id="audit"></div>
       <button hidden id="resume">OCR fortsetzen</button>
       <div class="row" id="manage" hidden>
         <div class="row" id="reviewBar">
           <progress id="progress"></progress><strong id="done"></strong>
+        </div>
+        <button id="resultView" class="active">Seiten vergleichen</button>
+        <button id="filters" aria-expanded="false" aria-controls="filterPanel">
+          Filtern &amp; suchen
+        </button>
+        <button id="undo">Rückgängig</button
+        ><button id="redo">Wiederholen</button>
+        <div class="row" hidden id="filterPanel">
           <input
             type="search"
             id="search"
@@ -614,31 +663,23 @@
             <option>Negation</option>
             <option>Verpflichtung</option>
           </select>
+
+          <label>
+            <input id="showIgnored" type="checkbox" />
+            <span id="showCount"></span>
+          </label>
+          <select id="kind" aria-label="Änderungsart">
+            <option value="">Alle Arten</option>
+            <option>Geändert</option>
+            <option>Eingefügt</option>
+            <option>Entfernt</option>
+            <option>Verschoben</option>
+            <option>Zahlen</option>
+          </select>
+          <select id="statusFilter" aria-label="Bewertung"></select>
+          <select id="overview" aria-label="Fundstellen"></select>
+          <button id="restore">Alle wiederherstellen</button>
         </div>
-        <label>
-          <input id="showIgnored" type="checkbox" />
-          <span id="showCount"></span>
-        </label>
-        <select id="kind" aria-label="Änderungsart">
-          <option value="">Alle Arten</option>
-          <option>Geändert</option>
-          <option>Eingefügt</option>
-          <option>Entfernt</option>
-          <option>Verschoben</option>
-          <option>Zahlen</option>
-        </select>
-        <select id="statusFilter" aria-label="Bewertung"></select>
-        <select id="overview" aria-label="Fundstellen"></select>
-        <button id="undo">Rückgängig</button
-        ><button id="redo">Wiederholen</button>
-        <button id="resultView" class="active">Ergebnis nebeneinander</button>
-        <button id="printReport">PDF / Drucken</button
-        ><label
-          ><input type="checkbox" id="onlyRelevant" />Nur „Relevant“ im
-          Bericht</label
-        ><button id="report">Prüfbericht (HTML)</button>
-        <button id="restore">Alle wiederherstellen</button>
-        <small>Ignorierte Blöcke entfallen im Textbericht.</small>
       </div>
       <div id="cards"></div>
       <button hidden id="more">Weitere anzeigen</button>
@@ -966,9 +1007,19 @@
       }
 
       #detailTools {
-        display: contents;
+        display: flex;
+        order: 1;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding-top: 6px;
+        border-top: 1px solid #ccd4df;
       }
-      #toggleTools,
+      #toggleTools[aria-expanded='false'] + #detailTools {
+        display: none;
+      }
+
       #toggleList,
       #hitPosition,
       .compact {
@@ -1110,9 +1161,6 @@
           max-height: 50dvh;
           overflow: auto;
         }
-        #toggleTools[aria-expanded='false'] + #detailTools {
-          display: none;
-        }
         #panes {
           padding: 3px;
           gap: 4px;
@@ -1126,16 +1174,61 @@
       }
     </style>
     <style>
+      html.viewerOpen {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      html.viewerOpen body {
+        position: fixed;
+        top: var(--saved-top);
+        left: 0;
+        right: 0;
+        overflow: hidden;
+      }
+      #source,
+      #comparison,
+      #sourceHead,
+      #detailTools,
+      #comparisonBar {
+        overscroll-behavior: contain;
+      }
+      #options {
+        margin-left: auto;
+      }
+      button[aria-expanded='true'] {
+        border-color: #435bcc;
+        color: #264cac;
+        background: #ebf0ff;
+      }
+      #settings,
+      #savePanel,
+      #filterPanel {
+        background: white;
+      }
+      #filterPanel {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #bac8de;
+        border-radius: 10px;
+      }
+      #settings details,
+      #savePanel details {
+        border-top: 1px solid #ccd4df;
+        padding: 12px 0;
+      }
+      #savePanel,
       #settings {
         margin: 0 0 16px;
         border: 1px solid #bac8de;
         border-radius: 10px;
         padding: 10px 14px;
       }
+      #savePanel summary,
       #settings summary {
         cursor: pointer;
         font-weight: 600;
       }
+      #savePanel .row,
       #settings .row {
         margin: 12px 0;
       }
@@ -1443,7 +1536,7 @@
           <button id="batch"></button>
           <button id="redoDetail">Wiederholen</button
           ><button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
-          <button id="detailResult">Ergebnis nebeneinander</button>
+          <button id="detailResult">Seiten vergleichen</button>
           <button id="homePage">Zu den Fundstellen</button>
         </div>
         <select id="rating" aria-label="Bewertung der Fundstelle"></select>
@@ -1490,8 +1583,97 @@
         gap: 4px;
         font-size: 13px;
       }
-      #export {
-        margin-left: auto;
+      #manage {
+        gap: 8px;
+      }
+      #reviewBar {
+        width: auto;
+        margin-right: auto;
+      }
+      #reviewBar progress {
+        max-width: 95px;
+      }
+      #undo:disabled,
+      #redo:disabled,
+      #restore:disabled {
+        display: none;
+      }
+      #filterPanel select,
+      #filterPanel input {
+        max-width: 100%;
+      }
+      html.dark
+        :is(#savePanel, #settings, #filterPanel, button[aria-expanded='true']) {
+        color: #ebf1fa;
+        background: #22344b;
+      }
+      @media (max-width: 680px) {
+        header {
+          gap: 6px;
+          margin-bottom: 12px;
+        }
+        header h1 {
+          font-size: 18px;
+        }
+        header small {
+          order: 1;
+          width: 100%;
+          font-size: 12px;
+        }
+        .file {
+          padding: 10px;
+          gap: 7px;
+        }
+        #bar {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 6px;
+          margin: 12px 0;
+        }
+        #bar button,
+        #manage button {
+          padding: 9px 7px;
+          min-height: 40px;
+        }
+        #options {
+          margin: 0;
+        }
+        #bar #saveMenu[hidden] + #options,
+        #bar:has(#options[hidden]) #saveMenu {
+          grid-column: 1/-1;
+        }
+        #results {
+          padding-top: 12px;
+        }
+        #summary {
+          font-size: 18px;
+        }
+        #reviewBar {
+          width: 100%;
+        }
+        #reviewBar progress {
+          flex: 1;
+          max-width: none;
+        }
+        #sourceHead #detailTools {
+          order: 0;
+        }
+        #settings select,
+        #savePanel select,
+        #filterPanel select {
+          font-size: 16px;
+        }
+        #settings .row,
+        #savePanel .row {
+          gap: 10px;
+        }
+        #savePanel small {
+          line-height: 1.45;
+        }
+        #manage #resultView,
+        #filters {
+          flex: 1;
+        }
       }
       #results {
         border-top: 1px solid #d6deea;
@@ -1667,6 +1849,12 @@
       </form>
       <h2>Inhalt vergleichen</h2>
       <p>
+        Öffne die beiden PDFs, um den Vergleich zu starten. Unter
+        „Einstellungen“ kannst du die Textquelle und die Randbereiche ändern.
+        Zum Fortsetzen findest du „Prüfstand speichern“ und „Prüfstand laden“
+        unter „Speichern &amp; laden“.
+      </p>
+      <p>
         Beide Texte werden in Lesereihenfolge über alle Seiten abgeglichen. Die
         Übersicht bündelt Änderungen pro erkanntem Absatz. Nummerierungen,
         Zeilenabstände und Zeilenenden helfen bei der Zuordnung. Gemeinsame
@@ -1690,7 +1878,7 @@
         Strich markiert die Stelle, an der Text fehlt. Bei längeren Änderungen
         öffnet der Seitenknopf die erste betroffene Seite.
       </p>
-      <h2>Ergebnis nebeneinander</h2>
+      <h2>Seiten vergleichen</h2>
       <p>
         Scrolle durch beide PDFs und wähle eine Bewertung, um die Liste und
         Markierungen zu filtern. Ignorierte Stellen bleiben unmarkiert. Klicke
@@ -1719,9 +1907,9 @@
         Im Detail blättern ← und → durch offene Stellen. I ignoriert, Strg/Cmd +
         Z macht eine Bewertung rückgängig, + und − ändern den Zoom. Die
         Textdatei enthält alle nicht ignorierten Stellen. Der HTML-Prüfbericht
-        enthält auch ignorierte Stellen und Kommentare. Projekte können
-        vertrauliche Textauszüge enthalten. Zum Laden zuerst dieselben PDFs in
-        gleicher Reihenfolge öffnen.
+        enthält auch ignorierte Stellen und Kommentare. Gespeicherte Prüfstände
+        können vertrauliche Textauszüge enthalten. Zum Laden zuerst dieselben
+        PDFs in gleicher Reihenfolge öffnen.
       </p>
       <h2>Seitenbild vergleichen</h2>
       <p>

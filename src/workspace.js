@@ -16,7 +16,7 @@ function backupControls() {
   $('autosave').disabled = !storage || !max;
   $('forget').disabled = $('recover').disabled = !found;
   $('backupStatus').textContent = !storage
-    ? 'Lokaler Speicher nicht verfügbar. Bitte Projekt sichern.'
+    ? 'Lokaler Speicher nicht verfügbar. Bitte Prüfstand speichern.'
     : found
       ? 'Lokale Sicherung vorhanden.'
       : max
@@ -40,7 +40,7 @@ function flushBackup() {
   } catch {
     $('autosave').checked = false;
     $('backupStatus').textContent =
-      'Sicherung fehlgeschlagen. Bitte Projekt als Datei sichern.';
+      'Sicherung fehlgeschlagen. Bitte Prüfstand als Datei sichern.';
   }
 }
 function scheduleBackup() {
@@ -123,13 +123,13 @@ function storeProfiles() {
   try {
     storage.setItem(profileKey, JSON.stringify([...profiles].slice(defaults)));
   } catch {
-    alert('Profile sind hier nur für diese Sitzung verfügbar.');
+    alert('Vorlagen sind hier nur für diese Sitzung verfügbar.');
   }
 }
 const profileFlags = ['join', 'edges', 'group', 'alignPages'];
 $('saveProfile').onclick = () => {
   const name = prompt(
-    'Profilname (Textquelle, Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung)',
+    'Name der Vorlage (Textquelle, Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung)',
   )?.trim();
   if (!name) return;
   if (profiles.has(name)) return alert('Dieser Name ist bereits vergeben.');
@@ -142,7 +142,7 @@ $('saveProfile').onclick = () => {
 };
 $('deleteProfile').onclick = () => {
   if ($('profiles').selectedIndex < defaults)
-    return alert('Vorgegebene Profile bleiben erhalten.');
+    return alert('Vorgegebene Vorlagen bleiben erhalten.');
   profiles.delete($('profiles').value);
   storeProfiles();
 };
@@ -174,7 +174,7 @@ $('previous').onchange = async (e) => {
       return alert('Für die Übernahme muss PDF A unverändert sein.');
     if (!Array.isArray(data.matches))
       return alert(
-        'Projekt zuerst mit den beiden ursprünglichen PDFs öffnen und erneut sichern.',
+        'Prüfstand zuerst mit den beiden ursprünglichen PDFs öffnen und erneut sichern.',
       );
     const colors = data.categories ?? [];
     if (!validCategories(colors)) throw Error();
@@ -304,6 +304,6 @@ $('previous').onchange = async (e) => {
     };
     $('transfer').showModal();
   } catch {
-    alert('Diese Projektdatei kann nicht übernommen werden.');
+    alert('Diese Datei kann nicht übernommen werden.');
   }
 };

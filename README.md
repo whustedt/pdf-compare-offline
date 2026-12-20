@@ -9,7 +9,8 @@ Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei 
 1. Unter **Releases → PDF Compare Offline 1.3.0 → Assets** das Anwendungspaket `pdf-compare-offline-1.3.0.zip` herunterladen und entpacken. Das automatisch erzeugte Quellcodearchiv enthält die Anwendung als Quelltext. Wer den Quelltext nutzt, findet die Anleitung unter [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen).
 2. Die entpackte Datei `pdf-compare-offline-1.3.0.html` in einer aktuellen Version von Chrome öffnen. JavaScript und WebAssembly müssen verfügbar sein.
 3. Das Original auf **A** und die neue Fassung auf **B** ziehen. Der Vergleich startet automatisch.
-4. Eine Seitenangabe im Ergebnis anklicken. Die zugehörigen Originalseiten öffnen sich gemeinsam, auch wenn sie unterschiedliche Seitenzahlen haben.
+4. Tippe auf die Seitenangabe einer Änderung, um beide Originale zu prüfen. Mit **Seiten vergleichen** blätterst du durch beide PDFs. **Filtern & suchen** grenzt die Liste ein.
+5. Um später weiterzumachen, wähle **Speichern & laden → Prüfstand speichern**. Öffne beim nächsten Mal dieselben PDFs und wähle **Prüfstand laden**.
 
 Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. Der Test für Daten-URLs läuft in Chromium und WebKit unter Linux. Das ersetzt keinen Test auf einem iPhone.
 
@@ -18,6 +19,8 @@ Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. 
 Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/html;charset=utf-8;base64,` voranstellen und diese URL in Safari öffnen. Die PDFs erst in der Anwendung auswählen. Für die Projektkennungen steht eine lokale SHA-256-Bibliothek bereit, wenn Safari in diesem Kontext kein Web Crypto anbietet. PDF.js verwendet die kompatible Browserfassung mit ergänzten JavaScript-Funktionen. Bei großen PDFs können Speichergrenzen von iOS die Verarbeitung einschränken.
 
 ## Textquelle auswählen
+
+Unter **Einstellungen** findest du Textquelle, Randbereiche und Gruppierung. Für den ersten Vergleich kannst du die Vorgaben beibehalten.
 
 | Modus | Einsatz |
 | --- | --- |
@@ -37,42 +40,42 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 - **Alle offenen Änderungen** zeigt zusätzlich die anderen offenen Fundstellen auf den beiden angezeigten Seiten. Der Balken links kennzeichnet den ausgewählten Block. Blau markiert die Bezugszeile, wenn in einer Fassung Text fehlt.
 - **Ignorieren** funktioniert in der Liste und direkt im Detailfenster. Das Detailfenster wechselt automatisch zur nächsten offenen Fundstelle. Ist keine mehr offen, bleibt die zuletzt ignorierte Stelle sichtbar. **Wiederherstellen** macht die Entscheidung rückgängig. **Nächster offener Block** überspringt ignorierte Stellen und beginnt nach dem letzten Block wieder am Anfang.
 - **Ignorierte anzeigen** blendet zurückgestellte Blöcke in der Liste ein. **Alle wiederherstellen** setzt die Auswahl zurück. Beim Laden neuer Dateien oder Neuladen der HTML-Datei geht sie verloren. Nach Filteränderungen bleiben nur eindeutig wiedererkannte Blöcke ignoriert.
-- **Textbericht sichern** schreibt alle nicht ignorierten Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
+- **Speichern & laden → Text ohne ignorierte Stellen** schreibt alle nicht ignorierten Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
 
 ### Prüfhinweise und Sammelaktionen
 
 - Beträge, Fristen, Datumsangaben, Prozentwerte, Negationen und Verpflichtungen erhalten regelbasierte Prüfhinweise. Die App berücksichtigt bei Zahlen auch benachbarte Wörter. Die Hinweise können fehlen oder falsch zugeordnet sein. Die Bewertung triffst du selbst.
 - Suche in Wortlaut, angezeigtem Kontext und Kommentaren. Mit dem Stern im Detailfenster markierst du eine Stelle zum Wiedervorlegen. Die Filter lassen sich kombinieren. Der Fortschritt zählt alle Stellen, deren Bewertung nicht mehr „Offen“ ist, einschließlich ignorierter Stellen.
 - Gleiche geänderte Textfolgen in beiden Fassungen lassen sich im Detailfenster gemeinsam bewerten. Der umgebende Absatz kann unterschiedlich sein. Die Aktion gilt auch für ausgeblendete Treffer und überschreibt nach Bestätigung frühere Bewertungen. Mit **Rückgängig** setzt du den gesamten Schritt zurück.
-- **Profile, Kategorien und Projektsicherung** enthält Voreinstellungen für Verträge, Scans und ungruppierte Vergleiche. Eigene Profile merken sich die Textquelle und die Optionen für Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung. Individuelle Randwerte bleiben beim Dokument. Profile bleiben lokal im Browser oder bei gesperrtem Speicher bis zum Schließen der Seite. Bis zu 24 eigene Bewertungskategorien mit Farbe werden im Projekt gespeichert.
-- **Dunkelmodus** wechselt die Oberfläche. Die PDF-Seiten behalten ihre Originalfarben.
+- **Einstellungen → Einstellungen wiederverwenden** enthält Voreinstellungen für Verträge, Scans und ungruppierte Vergleiche. Eigene Vorlagen merken sich die Textquelle und die Optionen für Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung. Individuelle Randwerte bleiben beim Dokument. Vorlagen bleiben lokal im Browser oder bei gesperrtem Speicher bis zum Schließen der Seite. Unter **Einstellungen → Eigene Bewertung hinzufügen** kannst du bis zu 24 Kategorien mit Farben anlegen.
+- **Einstellungen → Dunkelmodus** wechselt die Oberfläche. Die PDF-Seiten behalten ihre Originalfarben.
 
 ### Prüfen und fortsetzen
 
 1. **Textquelle und Seiten prüfen** zeigt für jede Seite die verwendete Methode. Bei einem unvollständigen Vergleich die betroffenen Seiten im Seitenbild öffnen oder mit **Seite mit OCR neu lesen** erneut prüfen. Eine manuelle OCR-Auswahl bleibt bis zum Zurücksetzen bestehen. Nach einem Stopp kannst du mit **OCR fortsetzen** an den bereits gelesenen Seiten anknüpfen.
 2. Nach Art und Bewertung filtern oder in **Fundstellen** direkt zur gewünschten Nummer springen. Zahlenänderungen haben einen zusätzlichen Rahmen. Eindeutig zusammenpassende Einfügungen und Löschungen mit mindestens zwölf Zeichen werden als mögliche Verschiebung verknüpft. Beide Enden bleiben separat prüfbar.
 3. Im Detail **Offen**, **Akzeptiert**, **Relevant**, **Unsicher** oder **Ignoriert** wählen und einen Kommentar erfassen. Nur offene Stellen zählen für die Vor- und Zurücknavigation. Außerhalb von Eingabefeldern funktionieren ← und →, **I** zum Ignorieren, **Strg/Cmd + Z** für die letzten 50 Bewertungen, Kommentare und Lesezeichen sowie **Strg/Cmd + Umschalt + Z** zum Wiederholen, **+** und **−** zum Zoomen sowie **Esc** zum Schließen.
-4. **Projekt sichern** speichert Einstellungen, Kommentare, Bewertungen und die letzte Fundstelle lokal. Zum Fortsetzen dieselben Originale in derselben Reihenfolge öffnen und **Projekt laden** wählen. SHA-256-Prüfsummen identifizieren die Dateien. Die Zuordnung von Bewertungen hängt auch vom erkannten Wortlaut und dessen Position ab.
-5. **Prüfbericht (HTML)** enthält alle Fundstellen einschließlich ignorierter Blöcke und lässt sich im Browser drucken. **Projektdateien und Berichte enthalten unter Umständen vertrauliche Textauszüge.** Die Projektdatei enthält keine Original-PDFs.
+4. **Prüfstand speichern** speichert Einstellungen, Kommentare, Bewertungen und die letzte Fundstelle lokal. Zum Fortsetzen dieselben Originale in derselben Reihenfolge öffnen und **Prüfstand laden** wählen. SHA-256-Prüfsummen identifizieren die Dateien. Die Zuordnung von Bewertungen hängt auch vom erkannten Wortlaut und dessen Position ab.
+5. **Bericht als HTML** enthält alle Fundstellen einschließlich ignorierter Blöcke und lässt sich im Browser drucken. **Projektdateien und Berichte enthalten unter Umständen vertrauliche Textauszüge.** Die Projektdatei enthält keine Original-PDFs.
 
-**Lokale Sicherung** ist standardmäßig aus. Nach dem Öffnen beider Dateien kannst du sie für das PDF-Paar aktivieren. Änderungen an Bewertungen, Lesezeichen und übernommenen Kommentaren werden nach kurzer Pause im Browser gesichert. Nach erneutem Öffnen beider PDFs **Sicherung laden** wählen. Nach dem Laden die Automatik bei Bedarf erneut einschalten. **Sicherung löschen** entfernt die lokale Kopie für dieses Paar. Sie enthält unverschlüsselte Textstellen und Kommentare. Der Browser kann Speicher sperren oder löschen. Bei einer Base64-Daten-URL über iOS-Kurzbefehle verwende **Projekt sichern**.
+Die automatische Sicherung unter **Speichern & laden → Auf diesem Gerät automatisch sichern** ist standardmäßig aus. Nach dem Öffnen beider Dateien kannst du sie für das PDF-Paar aktivieren. Änderungen an Bewertungen, Lesezeichen und übernommenen Kommentaren werden nach kurzer Pause im Browser gesichert. Nach erneutem Öffnen beider PDFs **Sicherung laden** wählen. Nach dem Laden die Automatik bei Bedarf erneut einschalten. **Sicherung löschen** entfernt die lokale Kopie für dieses Paar. Sie enthält unverschlüsselte Textstellen und Kommentare. Der Browser kann Speicher sperren oder löschen. Bei einer Base64-Daten-URL über iOS-Kurzbefehle verwende **Prüfstand speichern**.
 
-**Neue Fassung** · Speichere zuerst den Vergleich A/B mit **Projekt sichern**. Bei älteren Projektdateien einmal beide ursprünglichen PDFs und das Projekt laden und erneut sichern. Öffne anschließend A und die neue Fassung C. Unter **Bewertungen aus früherer Version übernehmen** wählst du die A/B-Projektdatei. Die Prüfsumme von A muss übereinstimmen. Zur Auswahl stehen nur gleiche Änderungen mit freiem Ziel. Die App wählt eindeutige Treffer mit gleichem Textumfeld vor. Prüfe die Zuordnung und wähle für unklare Fälle einzeln das Ziel oder „Auslassen“. Erst **Auswahl übernehmen** überträgt Bewertungen, Lesezeichen und Kommentare. Geänderte Wortlaute bleiben offen.
+**Neue Fassung** · Speichere zuerst den Vergleich A/B mit **Prüfstand speichern**. Bei älteren Projektdateien einmal beide ursprünglichen PDFs und das Projekt laden und erneut sichern. Öffne anschließend A und die neue Fassung C. Unter **Speichern & laden → Bewertungen auf eine neue Fassung übertragen** wählst du die A/B-Projektdatei. Die Prüfsumme von A muss übereinstimmen. Zur Auswahl stehen nur gleiche Änderungen mit freiem Ziel. Die App wählt eindeutige Treffer mit gleichem Textumfeld vor. Prüfe die Zuordnung und wähle für unklare Fälle einzeln das Ziel oder „Auslassen“. Erst **Auswahl übernehmen** überträgt Bewertungen, Lesezeichen und Kommentare. Geänderte Wortlaute bleiben offen.
 
-**PDF / Drucken** erstellt eine Vorschau mit Datum, Dateinamen, SHA-256-Prüfsummen, Zählung nach Kategorie, Kommentaren, Alt- und Neutext und markierten Originalausschnitten. Wähle im Druckdialog die PDF-Ausgabe. **Nur „Relevant“ im Bericht** beschränkt PDF- und HTML-Bericht auf diese Kategorie. Prüfe vor dem Weitergeben auch benachbarte Textstellen in den Ausschnitten.
+**Speichern & laden → PDF / Drucken** erstellt eine Vorschau mit Datum, Dateinamen, SHA-256-Prüfsummen, Zählung nach Kategorie, Kommentaren, Alt- und Neutext und markierten Originalausschnitten. Wähle im Druckdialog die PDF-Ausgabe. **Nur „Relevant“ im PDF- und HTML-Bericht** beschränkt PDF- und HTML-Bericht auf diese Kategorie. Prüfe vor dem Weitergeben auch benachbarte Textstellen in den Ausschnitten.
 
 ![Ergebnis mit unvollständig gelesenen Seiten und Zahlenänderungen](docs/vergleich.png)
 ![Bewertung und Kommentar im Detail](docs/details.png)
 
-### Ergebnis nebeneinander
+### Seiten vergleichen
 
 Auf dem Smartphone kannst du bei Seitenbreite horizontal zur nächsten oder vorherigen Fundstelle wischen. Mit zwei Fingern vergrößerst du beide Originale gemeinsam bis 200 %. In der Detailansicht lädt die App die nächste offene Seite vor und begrenzt die Renderauflösung auf kleinen Bildschirmen. Markierungen nutzen bei OCR die erkannten Wortgrenzen. Bei PDF-Text wird die Position innerhalb eines Textabschnitts aus Zeichenbreiten geschätzt. Bei ungewöhnlichen Schriftarten kann die Markierung abweichen. Fehlen Koordinaten, bleibt soweit möglich die Zeilenmarkierung.
 
 Auf dem Smartphone stehen die PDFs im Hochformat untereinander und im Querformat nebeneinander. Über **Liste** öffnest du die Kategorien, Kommentare und die Einstellung für synchrones Scrollen. Tippe auf eine Fundstelle, um direkt zu beiden Seiten zurückzukehren. Mit den Pfeilen wechselst du auch bei geschlossener Liste zwischen den Treffern.
 
-In der Detailansicht findest du Zoom, Anordnung und weitere Funktionen unter **Optionen**. Die App übernimmt Kommentare beim Verlassen des Felds oder beim Wechsel der Fundstelle. Mit **Projekt sichern** speicherst du sie in der Projektdatei.
+In der Detailansicht findest du Zoom, Anordnung und weitere Funktionen unter **Optionen**. Die App übernimmt Kommentare beim Verlassen des Felds oder beim Wechsel der Fundstelle. Mit **Prüfstand speichern** speicherst du sie in der Projektdatei.
 
-Öffne **Ergebnis nebeneinander** in der Liste oder direkt in der Detailansicht. Die beiden PDFs lassen sich über Seiten hinweg synchron durchscrollen. Zum getrennten Ausrichten **Synchron scrollen** ausschalten und danach wieder einschalten.
+Öffne **Seiten vergleichen** in der Liste oder direkt in der Detailansicht. Die beiden PDFs lassen sich über Seiten hinweg synchron durchscrollen. Zum getrennten Ausrichten **Synchron scrollen** ausschalten und danach wieder einschalten.
 
 - **Alle** zeigt alle nicht ignorierten Änderungen. Die Schaltflächen **Relevant**, **Akzeptiert**, **Unsicher** und **Offen** zeigen die jeweilige Anzahl und filtern Liste und Markierungen gemeinsam. Ignorierte Stellen bleiben auch dann ausgeblendet, wenn sie in der Arbeitsliste eingeblendet sind. Der Originaltext bleibt sichtbar.
 - Die Seitenleiste zeigt Seitenzahlen, geänderten Wortlaut und Kommentare. Ein Klick auf eine Fundstelle oder eine farbige Markierung richtet beide Originale auf die Änderung aus. Mit ← und → springst du innerhalb der Auswahl weiter. Gestrichelte Balken markieren die Bezugszeile bei fehlendem Text.

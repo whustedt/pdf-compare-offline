@@ -192,7 +192,7 @@ function categoriesFrom(list) {
 categoriesFrom([]);
 $('addCategory').onclick = () => {
   if (!max)
-    return alert('Zuerst beide PDFs öffnen. Kategorien gehören zum Projekt.');
+    return alert('Zuerst beide PDFs öffnen. Kategorien gehören zum Prüfstand.');
   const name = $('categoryName').value.trim(),
     list = [...custom, [name, $('categoryColor').value]];
   if (!validCategories(list))

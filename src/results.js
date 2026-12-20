@@ -287,7 +287,7 @@ function openResults(initial) {
     if (status) button.style.setProperty('--ink', inks[status]);
     button.onclick = () => filterResults(status);
   }
-  comparison.showModal();
+  showViewer(comparison);
   createBooks();
   const status = $('statusFilter').value;
   filterResults(!initial && inks[status] ? status : '', initial);

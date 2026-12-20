@@ -1,5 +1,27 @@
 const panes = $('panes'),
   source = $('source');
+// Safari can scroll the document behind a modal even with overflow:hidden.
+// Freeze its visual position before focusing the dialog. A result can open
+// on top of a detail, so only restore after the last viewer closes.
+let savedScroll;
+function showViewer(dialog) {
+  if (!savedScroll) {
+    savedScroll = { left: window.scrollX, top: window.scrollY };
+    document.body.style.setProperty('--saved-top', -savedScroll.top + 'px');
+    document.documentElement.classList.add('viewerOpen');
+  }
+  dialog.showModal();
+}
+for (const viewer of [source, $('comparison')]) {
+  viewer.addEventListener('close', () => {
+    if (!savedScroll || source.open || $('comparison').open) return;
+    document.documentElement.classList.remove('viewerOpen');
+    document.body.style.removeProperty('--saved-top');
+    window.scrollTo(savedScroll);
+    savedScroll = null;
+  });
+}
+
 let panels = [];
 // Treat current positions as aligned. Use absolute offsets from these points
 // so reaching one document's edge does not accumulate drift.
@@ -210,7 +232,7 @@ function openSource(sides, num) {
     next.onclick = () => turnPage(p, 1);
     return p;
   });
-  if (!source.open) source.showModal();
+  if (!source.open) showViewer(source);
   for (const p of panels) renderPanel(p, p.side.anchor.p);
   preloadNext();
 }
