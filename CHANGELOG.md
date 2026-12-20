@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 1.4.0
 
 - Die Hintergrundseite bleibt beim Scrollen der Originale stehen. Nach dem Schließen kehrt die Liste zur vorherigen Position zurück.
 - Die Oberfläche zeigt Einstellungen, Filter und Speicherfunktionen erst bei Bedarf. Gespeicherte Projekte heißen jetzt Prüfstände und bleiben kompatibel.
