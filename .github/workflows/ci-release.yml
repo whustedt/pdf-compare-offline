@@ -19,6 +19,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      vendor_changed: ${{ steps.snapshot.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,9 +43,22 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run lint
-          node tests/comparison.mjs
+          sha256sum --quiet -c vendor.sha256
+      - name: Prepare offline snapshot for testing
+        id: snapshot
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        run: |
+          python tests/vendor_check.py --sync
+          if ! git diff --quiet -- vendor vendor.sha256 README.md THIRD_PARTY_NOTICES.txt; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            mkdir -p dist
+            git diff --binary -- vendor vendor.sha256 README.md THIRD_PARTY_NOTICES.txt > dist/vendor.patch
+          fi
+      - name: Check offline snapshot and comparison
+        run: |
           sha256sum --quiet -c vendor.sha256
           python tests/vendor_check.py
+          node tests/comparison.mjs
           python tests/release_check.py
       - name: Validate version, build and check ZIP
         run: |
@@ -66,10 +81,33 @@ jobs:
           path: |
             dist/*.zip
             dist/version.patch
+            dist/vendor.patch
             dist/*.sha256
             dist/release-notes.md
           if-no-files-found: error
           retention-days: 7
+
+  sync-vendor:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.vendor_changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tested-package
+          path: dist
+      - name: Commit only the tested snapshot on main
+        run: |
+          git apply --index --include='vendor/*' --include=vendor.sha256 --include=README.md --include=THIRD_PARTY_NOTICES.txt dist/vendor.patch
+          sha256sum --quiet -c vendor.sha256
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Synchronisiere getestete Offline-Bibliotheken"
+          git push origin HEAD:refs/heads/main
 
   release:
     needs: test

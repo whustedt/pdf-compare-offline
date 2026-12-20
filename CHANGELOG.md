@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Tesseract.js und OCR-Kern auf 7.0.0 sowie jsdiff auf 9.0.0 aktualisiert.
+- Abhängigkeiten gruppiert und die Synchronisierung der Offline-Dateien mit dem Browsertest verbunden.
+
 ## PDF Compare Offline 1.2.0
 
 - In „Ergebnis nebeneinander“ beide PDFs durchscrollen und bewertete Änderungen mit Kommentaren nach Kategorie anzeigen. Ignorierte Stellen bleiben unmarkiert.
