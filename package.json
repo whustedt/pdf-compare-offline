@@ -1,0 +1,17 @@
+{
+  "name": "pdf-compare-offline",
+  "private": true,
+  "scripts": {
+    "lint": "cat src/*.js | eslint --stdin --stdin-filename src/bundle.js && prettier --check src/*.js"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/deu": "1.0.0",
+    "diff": "8.0.4",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "pdfjs-dist": "6.5.438",
+    "prettier": "^3.10.3",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0"
+  }
+}

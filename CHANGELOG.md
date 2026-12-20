@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- PDF.js auf 6.5.438 aktualisiert. Das Update behebt GHSA-hq66-cqwq-w95j.
+- Randfilter berücksichtigen fortlaufende Seitenzahlen und gemeinsame Kopfzeilen. Fehlende Seiteninhalte werden im Ergebnis hervorgehoben.
+- Fundstellen filtern, bewerten, kommentieren und per Tastatur prüfen. Projekte lokal sichern und vollständige HTML-Berichte exportieren.
+- Seitenweise OCR, Hintergrundvergleich, Fortschrittsschätzung und automatische Seitenzuordnung ergänzt.
+- Regressionstests, Abhängigkeitsprüfung und Wiederholung der Release-Veröffentlichung verbessert.
+
 ## PDF Compare Offline 1.1.0
 
 - „Ignorieren“ öffnet in der Detailsicht direkt die nächste offene Fundstelle. Die letzte ignorierte Stelle bleibt zum Wiederherstellen sichtbar.

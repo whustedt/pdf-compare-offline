@@ -12,3 +12,6 @@ Textvergleich*.txt
 __pycache__/
 *.py[cod]
 .DS_Store
+/node_modules/
+*.pdfcompare.json
+Prüfbericht*.html
