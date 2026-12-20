@@ -52,6 +52,10 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 
 ### Ergebnis nebeneinander
 
+Auf dem Smartphone stehen die PDFs im Hochformat untereinander und im Querformat nebeneinander. Über **Liste** öffnest du die Kategorien, Kommentare und die Einstellung für synchrones Scrollen. Tippe auf eine Fundstelle, um direkt zu beiden Seiten zurückzukehren. Mit den Pfeilen wechselst du auch bei geschlossener Liste zwischen den Treffern.
+
+In der Detailansicht findest du Zoom, Anordnung und weitere Funktionen unter **Optionen**. Die App übernimmt Kommentare beim Verlassen des Felds oder beim Wechsel der Fundstelle. Mit **Projekt sichern** speicherst du sie in der Projektdatei.
+
 Öffne **Ergebnis nebeneinander** in der Liste oder direkt in der Detailansicht. Die beiden PDFs lassen sich über Seiten hinweg synchron durchscrollen. Zum getrennten Ausrichten **Synchron scrollen** ausschalten und danach wieder einschalten.
 
 - **Alle** zeigt alle nicht ignorierten Änderungen. Die Schaltflächen **Relevant**, **Akzeptiert**, **Unsicher** und **Offen** zeigen die jeweilige Anzahl und filtern Liste und Markierungen gemeinsam. Ignorierte Stellen bleiben auch dann ausgeblendet, wenn sie in der Arbeitsliste eingeblendet sind. Der Originaltext bleibt sichtbar.

@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Auf kleinen Bildschirmen nutzt der Seitenvergleich den ganzen Bildschirm. Fundstellenliste, Filter und Detailoptionen lassen sich einblenden.
+- Beim Kommentieren wird nur noch die betroffene Fundstelle aktualisiert. Das Kommentarfeld verwendet auf Smartphones eine größere Schrift.
+
 ## PDF Compare Offline 1.2.1
 
 - PDFs lassen sich auch bei einem Start per Base64-Daten-URL ohne Web Crypto öffnen. Die SHA-256-Dateikennungen gespeicherter Projekte bleiben kompatibel.

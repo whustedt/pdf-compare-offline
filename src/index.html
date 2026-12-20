@@ -175,23 +175,6 @@
       display: block;
       padding: 5px 0;
     }
-    @media (max-width: 850px) {
-      #resultGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: 130px minmax(0, 1fr);
-      }
-      #resultGrid aside {
-        grid-column: span 2;
-      }
-      #comparisonBar {
-        gap: 4px;
-        padding: 6px;
-      }
-      #comparison button {
-        font-size: 12px;
-        padding: 4px 6px;
-      }
-    }
     #overview,
     #comment {
       max-width: 230px;
@@ -582,23 +565,36 @@
     <dialog id="comparison" aria-labelledby="comparisonTitle">
       <div class="row" id="comparisonBar">
         <h2 id="comparisonTitle">Ergebnis</h2>
+        <button
+          id="toggleList"
+          aria-expanded="false"
+          aria-controls="resultList categories syncLabel"
+        >
+          Liste
+        </button>
+        <span id="hitPosition" aria-live="polite"></span>
         <div
           class="row"
           id="categories"
           aria-label="Nach Bewertung filtern"
         ></div>
-        <label
+        <label id="syncLabel"
           ><input id="resultSync" type="checkbox" checked /> Synchron
           scrollen</label
         >
-        <form method="dialog"><button>Schließen</button></form>
+        <button id="prevHit" aria-label="Vorherige Fundstelle">‹</button>
+        <button id="nextHit" aria-label="Nächste Fundstelle">›</button>
+        <form method="dialog">
+          <button aria-label="Schließen">
+            <span class="longLabel">Schließen</span
+            ><span class="compact">×</span>
+          </button>
+        </form>
       </div>
       <div id="resultGrid">
-        <aside>
+        <aside id="resultList">
           <div class="row">
             <strong id="hitCount"></strong>
-            <button id="prevHit" aria-label="Vorherige Fundstelle">‹</button>
-            <button id="nextHit" aria-label="Nächste Fundstelle">›</button>
           </div>
           <div id="hitList"></div>
         </aside>
@@ -887,46 +883,231 @@
           display: none;
         }
       }
+
+      #detailTools {
+        display: contents;
+      }
+      #toggleTools,
+      #toggleList,
+      #hitPosition,
+      .compact {
+        display: none;
+      }
+      @media (max-width: 960px) {
+        dialog#source[open],
+        #comparison[open] {
+          width: 100vw;
+          max-width: 100vw;
+          height: 100vh;
+          max-height: 100vh;
+          height: 100dvh;
+          max-height: 100dvh;
+          margin: 0;
+          border-radius: 0;
+        }
+        #source #sourceHead,
+        #comparisonBar {
+          gap: 5px;
+          padding: 5px;
+        }
+        #sourceHead button,
+        #comparisonBar button {
+          min-height: 40px;
+          padding: 5px 8px;
+          font-size: 14px;
+        }
+        #toggleTools,
+        #toggleList,
+        #hitPosition,
+        .compact {
+          display: block;
+        }
+        #comparisonTitle,
+        #source #caption,
+        .longLabel {
+          display: none;
+        }
+        #comparisonBar #prevHit,
+        #comparisonBar #nextHit,
+        .compact {
+          min-width: 40px;
+          font-size: 22px;
+          line-height: 1;
+        }
+        #sourceHead button:has(.compact),
+        #comparisonBar button:has(.compact) {
+          padding: 0;
+        }
+        #hitPosition {
+          flex: 1;
+          text-align: center;
+          font-size: 13px;
+          font-weight: bold;
+        }
+        #comparisonBar #categories,
+        #syncLabel {
+          order: 1;
+        }
+        #categories {
+          gap: 4px;
+        }
+        #comparison #categories button {
+          font-size: 13px;
+          padding: 5px;
+        }
+        #comparisonBar #syncLabel {
+          margin: 0;
+          min-height: 34px;
+        }
+        #comparison:not(.showList) :is(#categories, #syncLabel, #resultList) {
+          display: none;
+        }
+        #resultGrid {
+          position: relative;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-rows: minmax(0, 1fr);
+        }
+        #resultList {
+          position: absolute;
+          inset: 0;
+          z-index: 2;
+        }
+        .showList #resultGrid section {
+          visibility: hidden;
+        }
+        #resultGrid section > strong,
+        #resultGrid aside > .row {
+          height: 28px;
+          line-height: 24px;
+          padding: 2px 6px;
+          font-size: 13px;
+        }
+        .book {
+          padding: 0 3px 8px;
+          scrollbar-gutter: auto;
+        }
+        .book small {
+          padding: 2px 0;
+        }
+        #source #sourceHead {
+          display: grid;
+          grid-template-columns: auto auto 1fr auto auto;
+        }
+        #toggleTools {
+          grid-area: 1/1;
+        }
+        #prevOpen {
+          grid-area: 1/2;
+        }
+        #ignoreDetail {
+          grid-area: 1/3;
+        }
+        #nextOpen {
+          grid-area: 1/4;
+        }
+        #sourceHead form {
+          grid-area: 1/5;
+        }
+        #rating {
+          grid-area: 2/1/3/3;
+        }
+        #comment {
+          grid-area: 2/3/3/6;
+          max-width: none;
+        }
+        #sourceHead select,
+        #comment {
+          font-size: 16px;
+          min-width: 0;
+          height: 40px;
+        }
+        #detailTools {
+          grid-column: 1/-1;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          max-height: 50dvh;
+          overflow: auto;
+        }
+        #toggleTools[aria-expanded='false'] + #detailTools {
+          display: none;
+        }
+        #panes {
+          padding: 3px;
+          gap: 4px;
+        }
+      }
+      @media (max-width: 960px) and (orientation: portrait) {
+        #resultGrid {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+      }
     </style>
     <dialog id="source" aria-label="Originalseiten vergleichen">
       <div class="row" id="sourceHead">
         <h2 id="caption">Originalseiten</h2>
-        <button id="stack" class="active" aria-pressed="true">
-          Untereinander
+        <button
+          id="toggleTools"
+          aria-expanded="false"
+          aria-controls="detailTools"
+        >
+          Optionen
         </button>
-        <button id="across" aria-pressed="false">Nebeneinander</button>
-        <label
-          title="Weitere offene Änderungen auf beiden Seiten. Der Balken links kennzeichnet den gewählten Block."
-        >
-          <input type="checkbox" id="allMarks" />
-          Alle offenen Änderungen
-        </label>
-        <label
-          title="Beide Ausschnitte gemeinsam scrollen und mit den Pfeilen synchron umblättern"
-        >
-          <input type="checkbox" id="syncScroll" />
-          Synchron scrollen
-        </label>
-        <select id="magnify" aria-label="Vergrößerung beider Seiten">
-          <option value="100">Seitenbreite</option>
-          <option value="125">125 %</option>
-          <option value="150">150 %</option>
-          <option value="200">200 %</option>
-        </select>
+        <div id="detailTools">
+          <button id="stack" class="active" aria-pressed="true">
+            Untereinander
+          </button>
+          <button id="across" aria-pressed="false">Nebeneinander</button>
+          <label
+            title="Weitere offene Änderungen auf beiden Seiten. Der Balken links kennzeichnet den gewählten Block."
+          >
+            <input type="checkbox" id="allMarks" />
+            Alle offenen Änderungen
+          </label>
+          <label
+            title="Beide Ausschnitte gemeinsam scrollen und mit den Pfeilen synchron umblättern"
+          >
+            <input type="checkbox" id="syncScroll" />
+            Synchron scrollen
+          </label>
+          <select id="magnify" aria-label="Vergrößerung beider Seiten">
+            <option value="100">Seitenbreite</option>
+            <option value="125">125 %</option>
+            <option value="150">150 %</option>
+            <option value="200">200 %</option>
+          </select>
+          <button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
+          <button id="detailResult">Ergebnis nebeneinander</button>
+          <button id="homePage">Zu den Fundstellen</button>
+        </div>
         <select id="rating" aria-label="Bewertung der Fundstelle"></select>
         <input
           id="comment"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
           maxlength="2000"
           placeholder="Kommentar"
           aria-label="Kommentar"
         />
-        <button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
-        <button id="prevOpen">Vorheriger offener Block</button>
+
+        <button id="prevOpen" aria-label="Vorheriger offener Block">
+          <span class="longLabel">Vorheriger offener Block</span
+          ><span class="compact">‹</span>
+        </button>
         <button id="ignoreDetail">Ignorieren</button>
-        <button id="nextOpen">Nächster offener Block</button>
-        <button id="detailResult">Ergebnis nebeneinander</button>
-        <button id="homePage">Zu den Fundstellen</button>
-        <form method="dialog"><button>Schließen</button></form>
+        <button id="nextOpen" aria-label="Nächster offener Block">
+          <span class="longLabel">Nächster offener Block</span
+          ><span class="compact">›</span>
+        </button>
+
+        <form method="dialog">
+          <button aria-label="Schließen">
+            <span class="longLabel">Schließen</span
+            ><span class="compact">×</span>
+          </button>
+        </form>
       </div>
       <div id="panes"></div>
     </dialog>
@@ -1138,10 +1319,10 @@
       <h2>Ergebnis nebeneinander</h2>
       <p>
         Scrolle durch beide PDFs und wähle eine Bewertung, um die Liste und
-        Markierungen zu filtern. Ignorierte Stellen bleiben unmarkiert.
-        Klicke auf eine Fundstelle oder nutze ← und →, um beide Originale
-        an der Änderung auszurichten. Schalte „Synchron scrollen“ aus, um die
-        PDFs unabhängig zu bewegen.
+        Markierungen zu filtern. Ignorierte Stellen bleiben unmarkiert. Klicke
+        auf eine Fundstelle oder nutze ← und →, um beide Originale an der
+        Änderung auszurichten. Schalte „Synchron scrollen“ aus, um die PDFs
+        unabhängig zu bewegen.
       </p>
       <p>
         Leerraum, Zeilenumbrüche und Layout werden ignoriert. Über „Rand

@@ -103,12 +103,18 @@ $('rating').onchange = () => {
   syncReview();
   panels.forEach(paintPanel);
 };
-$('comment').oninput = () => {
-  const key = changes[selectedIndex].key;
-  if ($('comment').value) notes.set(key, $('comment').value);
-  else notes.delete(key);
-};
-$('comment').onchange = refresh;
+let commentGroup;
+function commitComment() {
+  const g = commentGroup;
+  if (!g) return;
+  const value = $('comment').value;
+  if (value === (notes.get(g.key) || '')) return;
+  if (value) notes.set(g.key, value);
+  else notes.delete(g.key);
+  const card = cards.children[g.index];
+  if (card?.group === g) updateMeta(card);
+}
+$('comment').onblur = commitComment;
 document.addEventListener('keydown', (e) => {
   if (
     busy ||
@@ -143,6 +149,7 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 function clearProject() {
+  commentGroup = null;
   ignored.clear();
   ratings.clear();
   notes.clear();

@@ -173,6 +173,16 @@ function keyFor(g) {
     ),
   );
 }
+function updateMeta(el) {
+  const g = el.group;
+  el.querySelector('.meta').textContent = [
+    state(g),
+    g.move ? '↔ ' + g.move : '',
+    notes.get(g.key),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 function refresh() {
   updateOverview();
   const count = changes.filter((g) => ignored.has(g.key)).length;
@@ -192,14 +202,7 @@ function refresh() {
     const skip = ignored.has(el.group.key);
     el.classList.toggle('ignored', skip);
     el.hidden = !visibleGroup(el.group);
-    const g = el.group;
-    el.querySelector('.meta').textContent = [
-      state(g),
-      g.move ? '↔ ' + g.move : '',
-      notes.get(g.key),
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    updateMeta(el);
     el.querySelector('.ignore').textContent = skip
       ? 'Wiederherstellen'
       : 'Ignorieren';

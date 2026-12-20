@@ -112,7 +112,18 @@ $('homePage').onclick = () => {
     if (p.n !== p.side.anchor.p || p.c.hidden) renderPanel(p, p.side.anchor.p);
   centerPanes();
 };
+const toggleTools = $('toggleTools');
+toggleTools.onclick = () => {
+  toggleTools.setAttribute(
+    'aria-expanded',
+    String(toggleTools.getAttribute('aria-expanded') !== 'true'),
+  );
+  pinScroll();
+};
 source.addEventListener('close', () => {
+  commitComment();
+  commentGroup = null;
+  toggleTools.setAttribute('aria-expanded', 'false');
   panels = [];
   panes.replaceChildren();
 });
@@ -132,6 +143,8 @@ function nextPending(direction = 1) {
 function syncReview() {
   const g = changes[selectedIndex];
   $('rating').value = state(g);
+  commitComment();
+  commentGroup = g;
   $('comment').value = notes.get(g.key) || '';
   $('prevOpen').disabled = nextPending(-1) < 0;
   const skip = ignored.has(changes[selectedIndex].key);

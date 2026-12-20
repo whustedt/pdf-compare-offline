@@ -139,6 +139,9 @@ function selectHit(hit) {
     activeHit.marks.forEach((el) => el.classList.remove('focused'));
   }
   activeHit = hit;
+  $('hitPosition').textContent = hit
+    ? hits.indexOf(hit) + 1 + ' / ' + hits.length + ' · ' + hit.status
+    : 'Keine Treffer';
   if (!hit) return;
   hit.button.setAttribute('aria-current', 'true');
   hit.button.scrollIntoView({ block: 'nearest' });
@@ -204,13 +207,32 @@ function filterResults(status, initial) {
         .join(' → '),
     );
     if (notes.has(g.key)) add(button, 'small', notes.get(g.key));
-    button.onclick = () => selectHit(hit);
+    button.onclick = () => {
+      if (comparison.classList.contains('showList')) {
+        showList(false);
+        $('toggleList').focus();
+      }
+      selectHit(hit);
+    };
     markHit(hit, 0);
     markHit(hit, 1);
   }
   selectHit(hits.find((hit) => hit.g === initial) || hits[0]);
 }
+function showList(open) {
+  comparison.classList.toggle('showList', open);
+  $('toggleList').setAttribute('aria-expanded', String(open));
+  $('toggleList').textContent = open ? 'Zurück' : 'Liste';
+  if (open) activeHit?.button.scrollIntoView({ block: 'nearest' });
+}
+$('toggleList').onclick = () =>
+  showList(!comparison.classList.contains('showList'));
+matchMedia('(orientation: portrait)').addEventListener('change', () => {
+  if (comparison.open && activeHit) selectHit(activeHit);
+});
 function openResults(initial) {
+  commitComment();
+  showList(false);
   entries = changes
     .filter((g) => !ignored.has(g.key))
     .map((g) => {
