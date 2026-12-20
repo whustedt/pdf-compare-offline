@@ -127,7 +127,7 @@
           <strong>Ausgeschlossene Bereiche</strong>
           <p>
             Ziehe die blauen Linien. Textzeilen mit ihrer Mitte im schattierten
-            Bereich entfallen auf allen Seiten beider PDFs.
+            Bereich entfallen auf allen Seiten der gewählten PDF.
           </p>
           <label>
             Oben
@@ -142,7 +142,7 @@
           <p id="notice"></p>
           <button id="apply" class="active">Übernehmen</button>
           <button id="dismiss">Abbrechen</button>
-          <p><button id="auto">Automatik wiederherstellen</button></p>
+          <label><input id="auto" type="checkbox" /> Automatik für diese PDF</label>
           <small>
             Die Automatik filtert nur Seitenzahlen und wiederkehrende
             Randzeilen. Manuelle Grenzen ersetzen die Automatik.
@@ -300,7 +300,7 @@
         Zeilenabstände und Zeilenenden helfen bei der Zuordnung. Gemeinsame
         Wörter bleiben unmarkiert. Für einzelne Unterschiede deaktiviere „Nach
         Absatz gruppieren“. Im Detailfenster kannst du den aktuellen Block
-        ignorieren, wiederherstellen und zum nächsten offenen Block wechseln.
+        ignorieren und wiederherstellen. Beim Ignorieren öffnet sich automatisch der nächste offene Block.
         Die parallele OCR liest A und B mit getrennten Workern. Sie gilt für neu
         zu lesende Seiten. Ein Wechsel der Option löscht keine Ergebnisse. Die
         Auswahl gilt bis zum Dateiwechsel oder Neuladen. Bei geänderten Filtern
@@ -317,7 +317,7 @@
       <p>
         Leerraum, Zeilenumbrüche und Layout werden ignoriert. Über „Rand
         einstellen“ lassen sich obere und untere Bereiche manuell ausschließen.
-        Die Einstellung gilt für den Inhaltsvergleich beider PDFs. Automatisch
+        Die Grenzen gelten pro PDF. Automatisch
         werden nur Seitenzahlen und häufig wiederkehrende Randzeilen gefiltert.
         Bei einer Lücke am Seitenwechsel öffnet sich die vorangehende Textzeile.
         Die Seitenzahlen zählen ab dem ersten PDF-Blatt einschließlich

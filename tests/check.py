@@ -116,13 +116,10 @@ def run(browser, url, files, parallel, method="ocr"):
         tab.uncheck("#syncScroll")
         tab.check("#allMarks")
         tab.click("#ignoreDetail")
-        assert "ignoriert" in tab.inner_text("#caption")
         assert tab.locator("article:visible").count() == 7
-        tab.click("#ignoreDetail")
-        assert tab.locator("article:visible").count() == 8
-        tab.click("#ignoreDetail")
-        tab.click("#nextOpen")
         assert tab.inner_text("#caption") == "Änderung 02"
+        tab.click("#nextOpen")
+        assert tab.inner_text("#caption") == "Änderung 03"
         tab.keyboard.press("Escape")
         with tab.expect_download() as download:
             tab.click("#export")
@@ -131,6 +128,38 @@ def run(browser, url, files, parallel, method="ocr"):
         assert "\n1. Geändert" not in report and "\n2. Geändert" in report
         tab.click("#restore")
         assert tab.locator("article:visible").count() == 8
+        tab.locator(".side button").first.click()
+        for _ in range(8):
+            tab.click("#ignoreDetail")
+        assert "ignoriert" in tab.inner_text("#caption")
+        assert tab.is_disabled("#nextOpen")
+        tab.click("#ignoreDetail")
+        assert tab.inner_text("#caption") == "Änderung 08"
+        assert tab.locator("article:visible").count() == 1
+        tab.keyboard.press("Escape")
+        tab.click("#restore")
+
+        tab.click("#edit")
+        tab.fill("#upper", "30")
+        tab.select_option("#which", "1")
+        assert tab.is_checked("#auto")
+        tab.fill("#lower", "5")
+        tab.select_option("#which", "0")
+        assert tab.input_value("#upper") == "30"
+        tab.click("#apply")
+        tab.wait_for_selector("#content:enabled")
+        assert "Abschnitt" in tab.inner_text("#results")
+        tab.click("#edit")
+        tab.check("#auto")
+        tab.click("#dismiss")
+        tab.click("#edit")
+        assert not tab.is_checked("#auto")
+        tab.check("#auto")
+        tab.select_option("#which", "1")
+        assert tab.input_value("#lower") == "5"
+        tab.click("#apply")
+        tab.wait_for_selector("#content:enabled")
+        assert tab.locator("article").count() == 8
     assert not errors, errors
     tab.close()
     return snapshot
