@@ -24,10 +24,13 @@ function backupControls() {
         : 'Zuerst zwei PDFs öffnen.';
 }
 backupControls();
-function flushBackup() {
-  if (!backupTimer) return;
+function cancelBackup() {
   clearTimeout(backupTimer);
   backupTimer = null;
+}
+function flushBackup() {
+  if (!backupTimer) return;
+  cancelBackup();
   if (!$('autosave').checked || !max || $('autosave').disabled) return;
   try {
     storage.setItem(backupKey(), JSON.stringify(projectData()));
@@ -57,6 +60,7 @@ $('autosave').onchange = () => {
 $('forget').onclick = () => {
   if (!confirm('Lokale Sicherung für dieses PDF-Paar löschen?')) return;
   $('autosave').checked = false;
+  cancelBackup();
   try {
     storage.removeItem(backupKey());
   } catch {
@@ -68,7 +72,11 @@ $('recover').onclick = async () => {
   if (!confirm('Aktuellen Prüfstand durch die lokale Sicherung ersetzen?'))
     return;
   try {
-    await loadProject(new Blob([storage.getItem(backupKey())]));
+    const saved = storage.getItem(backupKey());
+    if (!saved) throw Error();
+    // Discard the pending edit before loadProject can flush or yield.
+    cancelBackup();
+    await loadProject(new Blob([saved]));
   } catch {
     alert('Sicherung konnte nicht geladen werden.');
   }

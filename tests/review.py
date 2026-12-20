@@ -118,12 +118,17 @@ def exercise(browser, folder):
     data = json.loads(project.read_text())
     assert len(data["matches"]) == 8 and len(data["stars"]) == 1
     page.click("#settings summary")
-    page.uncheck("#autosave")
-    page.click("#undo")
+    # Undo and immediately recover within one event turn, before autosave runs.
+    saved = page.evaluate("JSON.stringify(localStorage)")
     page.once("dialog", lambda d: d.accept())
-    page.click("#recover")
+    page.evaluate("""() => {
+        document.querySelector('#undo').click();
+        document.querySelector('#recover').click();
+    }""")
     page.wait_for_selector("#source[open]")
     assert page.input_value("#rating") == "Relevant"
+    assert page.evaluate("JSON.stringify(localStorage)") == saved
+    assert not page.is_checked("#autosave")
     page.click("#source form button")
     page.once("dialog", lambda d: d.accept())
     page.click("#forget")
