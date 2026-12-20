@@ -8,7 +8,7 @@
     "@tesseract.js-data/deu": "1.0.0",
     "diff": "8.0.4",
     "eslint": "^9.39.5",
-    "globals": "^16.5.0",
+    "globals": "^17.15.0",
     "pdfjs-dist": "6.5.438",
     "prettier": "^3.10.3",
     "tesseract.js": "6.0.1",
