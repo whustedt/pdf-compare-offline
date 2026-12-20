@@ -19,21 +19,42 @@ Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. 
 | --- | --- |
 | **Bild lesen (OCR · Deutsch)** | Voreinstellung für Scans und fehlerhafte PDF-Zeichencodierungen. Liest das sichtbare Seitenbild beider Dokumente. |
 | **PDF-Text** | Schnellster Weg bei zuverlässig kopierbarem Text. Bildinhalte ohne Textschicht fehlen. |
-| **Automatisch** | Prüft die Textschicht auf leere Seiten und auffällige Zeichen. Bei Verdacht wechselt der Vergleich für beide PDFs zur OCR. |
+| **Automatisch** | Prüft die Textschicht auf leere Seiten und auffällige Zeichen. Nur verdächtige oder leere Seiten werden per OCR gelesen. |
 
 Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** verwenden. Bei vielen vermeintlichen Abweichungen in einem sauber kopierbaren Dokument lohnt eine Gegenprobe mit **PDF-Text**.
 
 ## Änderungen prüfen
 
 - **Nach Absatz gruppieren** bündelt benachbarte Änderungen innerhalb erkannter Absätze. Rot zeigt den Wortlaut in A, Grün den in B. Gemeinsame Passagen bleiben unmarkiert. Ohne Gruppierung erscheinen einzelne Abweichungen separat.
-- **Rand einstellen** öffnet eine Seitenvorschau. Für PDF A und B getrennt die blauen Linien verschieben oder die Automatik wählen. **Übernehmen** speichert beide Einstellungen für den laufenden Vergleich. Beim Ersetzen einer PDF wird nur deren Rand zurückgesetzt. Bei manuellen Grenzen entfallen Zeilen mit ihrer Mitte im schattierten Bereich auf allen Seiten der jeweiligen PDF. Die Automatik filtert Seitenzahlen und häufige Randzeilen.
+- **Rand einstellen** öffnet eine Seitenvorschau. Für PDF A und B getrennt die blauen Linien verschieben oder die Automatik wählen. **Übernehmen** speichert beide Einstellungen für den laufenden Vergleich. Beim Ersetzen einer PDF wird nur deren Rand zurückgesetzt. Bei manuellen Grenzen entfallen Zeilen mit ihrer Mitte im schattierten Bereich auf allen Seiten der jeweiligen PDF. Die Automatik erkennt zur Blattnummer passende fortlaufende Seitenzahlen und häufige Randzeilen, die in beiden PDFs gleich oft vorkommen. Ausgeschlossene Zeilen kannst du aufklappen. Bei abweichenden Inhalten erscheint ein Hinweis.
 - **Silbentrennung glätten** verbindet getrennte Wörter am Zeilenende vor einem Kleinbuchstaben. Bei echten Bindestrichen zur Kontrolle deaktivieren.
 - **Originalseiten** öffnen sich standardmäßig untereinander. Die Ansicht kann auf **Nebeneinander** wechseln. Jede Seite lässt sich einzeln scrollen und umblättern. **Zu den Fundstellen** setzt beide Ausschnitte zurück. Escape oder ein Klick außerhalb schließt das Fenster.
 - **Synchron scrollen** ist anfangs ausgeschaltet. Zuerst beide Ausschnitte wie gewünscht ausrichten, dann die Option einschalten. Das Scrollen in A oder B bewegt die andere Seite mit, auch horizontal bei Vergrößerung. Die Kopplung gilt in beiden Anordnungen. Die Pfeile beider PDFs blättern gemeinsam vor oder zurück. Der Abstand der Seitenzahlen bleibt erhalten, etwa von A 4 und B 5 zu A 5 und B 6. Sobald eine PDF die erste oder letzte Seite erreicht, ist die betreffende Richtung für beide gesperrt. Zum getrennten Blättern die Option ausschalten. **Zu den Fundstellen** richtet beide Ansichten neu aus.
 - **Alle offenen Änderungen** zeigt zusätzlich die anderen offenen Fundstellen auf den beiden angezeigten Seiten. Der Balken links kennzeichnet den ausgewählten Block. Blau markiert die Bezugszeile, wenn in einer Fassung Text fehlt.
 - **Ignorieren** funktioniert in der Liste und direkt im Detailfenster. Das Detailfenster wechselt automatisch zur nächsten offenen Fundstelle. Ist keine mehr offen, bleibt die zuletzt ignorierte Stelle sichtbar. **Wiederherstellen** macht die Entscheidung rückgängig. **Nächster offener Block** überspringt ignorierte Stellen und beginnt nach dem letzten Block wieder am Anfang.
 - **Ignorierte anzeigen** blendet zurückgestellte Blöcke in der Liste ein. **Alle wiederherstellen** setzt die Auswahl zurück. Beim Laden neuer Dateien oder Neuladen der HTML-Datei geht sie verloren. Nach Filteränderungen bleiben nur eindeutig wiedererkannte Blöcke ignoriert.
-- **Bericht sichern** schreibt offene Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
+- **Textbericht sichern** schreibt alle nicht ignorierten Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
+
+### Prüfen und fortsetzen
+
+1. **Textquelle und Seiten prüfen** zeigt für jede Seite die verwendete Methode. Bei einem unvollständigen Vergleich die betroffenen Seiten im Seitenbild öffnen oder mit **Seite mit OCR neu lesen** erneut prüfen. Eine manuelle OCR-Auswahl bleibt bis zum Zurücksetzen bestehen. Nach einem Stopp kannst du mit **OCR fortsetzen** an den bereits gelesenen Seiten anknüpfen.
+2. Nach Art und Bewertung filtern oder in **Fundstellen** direkt zur gewünschten Nummer springen. Zahlenänderungen haben einen zusätzlichen Rahmen. Eindeutig zusammenpassende Einfügungen und Löschungen mit mindestens zwölf Zeichen werden als mögliche Verschiebung verknüpft. Beide Enden bleiben separat prüfbar.
+3. Im Detail **Offen**, **Akzeptiert**, **Relevant**, **Unsicher** oder **Ignoriert** wählen und einen Kommentar erfassen. Nur offene Stellen zählen für die Vor- und Zurücknavigation. Außerhalb von Eingabefeldern funktionieren ← und →, **I** zum Ignorieren, **Strg/Cmd + Z** für die letzten 50 Bewertungen, **+** und **−** zum Zoomen sowie **Esc** zum Schließen.
+4. **Projekt sichern** speichert Einstellungen, Kommentare, Bewertungen und die letzte Fundstelle lokal. Zum Fortsetzen dieselben Originale in derselben Reihenfolge öffnen und **Projekt laden** wählen. SHA-256-Prüfsummen identifizieren die Dateien. Die Zuordnung von Bewertungen hängt auch vom erkannten Wortlaut und dessen Position ab.
+5. **Prüfbericht (HTML)** enthält alle Fundstellen einschließlich ignorierter Blöcke und lässt sich im Browser drucken. **Projektdateien und Berichte enthalten unter Umständen vertrauliche Textauszüge.** Die Projektdatei enthält keine Original-PDFs.
+
+![Ergebnis mit unvollständig gelesenen Seiten und Zahlenänderungen](docs/vergleich.png)
+![Bewertung und Kommentar im Detail](docs/details.png)
+
+### Ergebnis nebeneinander
+
+Öffne **Ergebnis nebeneinander** in der Liste oder direkt in der Detailansicht. Die beiden PDFs lassen sich über Seiten hinweg synchron durchscrollen. Zum getrennten Ausrichten **Synchron scrollen** ausschalten und danach wieder einschalten.
+
+- **Alle** zeigt alle nicht ignorierten Änderungen. Die Schaltflächen **Relevant**, **Akzeptiert**, **Unsicher** und **Offen** zeigen die jeweilige Anzahl und filtern Liste und Markierungen gemeinsam. Ignorierte Stellen bleiben auch dann ausgeblendet, wenn sie in der Arbeitsliste eingeblendet sind. Der Originaltext bleibt sichtbar.
+- Die Seitenleiste zeigt Seitenzahlen, geänderten Wortlaut und Kommentare. Ein Klick auf eine Fundstelle oder eine farbige Markierung richtet beide Originale auf die Änderung aus. Mit ← und → springst du innerhalb der Auswahl weiter. Gestrichelte Balken markieren die Bezugszeile bei fehlendem Text.
+- Aus der Detailansicht öffnet sich die Übersicht an der ausgewählten Fundstelle. Aus der Liste übernimmt sie den Bewertungsfilter, sofern dieser keine ignorierten Stellen anfordert. Mit **Esc** kehrst du zur Prüfung zurück.
+
+![Ergebnis mit Kategorien, Kommentaren und beiden Originalen](docs/ergebnis.png)
 
 ### OCR-Fehlalarme
 
@@ -43,13 +64,13 @@ Besonders Zahlen, Vorzeichen, §-Zeichen und Namen am Original prüfen. Auch zwe
 
 ## Seitenbild und Export
 
-**Seitenbild** vergleicht dieselben physischen Seitennummern ab dem ersten Blatt. Die Toleranz steuert, welche Farbabweichungen ignoriert werden. **Nächste Änderung** sucht seitenweise, **PNG sichern** exportiert die gewählte Ansicht einer Seite. Diese Ansicht eignet sich für Layout, Bilder und Stempel. Nach eingefügten Absätzen ist der Inhaltsvergleich meist hilfreicher. Manuelle Textränder wirken nur im Inhaltsvergleich.
+**Seitenbild** ordnet Seiten anhand eindeutiger identischer Textpassagen ganzer Seiten außerhalb der Ränder zu. Dazwischen werden Seiten der Reihe nach gepaart. Die Nummer im Eingabefeld zählt Paare. A und B zeigen die tatsächlichen Seiten an. Bei unklarer Zuordnung **Seiten zuordnen** deaktivieren, um physische Seitennummern direkt zu vergleichen. Die Toleranz steuert, welche Farbabweichungen ignoriert werden. **Nächste Änderung** sucht seitenweise, **PNG sichern** exportiert die gewählte Ansicht einer Seite. Diese Ansicht eignet sich für Layout, Bilder und Stempel. Nach eingefügten Absätzen ist der Inhaltsvergleich meist hilfreicher. Manuelle Textränder wirken nur im Inhaltsvergleich.
 
 ## Leistung und Datenschutz
 
 **Parallele OCR** ist standardmäßig aktiviert. Wenn beide PDFs ungelesene Seiten haben, verwendet die Anwendung bis zu zwei OCR-Worker, je einen pro Dokument. Die Seiten jedes Dokuments werden der Reihe nach verarbeitet. Bei weniger als vier gemeldeten logischen Prozessoren oder einem gemeldeten Gerätespeicher unter 4 GB liest sie seriell. Meldet der Browser keinen Speicherwert, entscheidet die Prozessorzahl. Bei einem gemeldeten Worker-Fehler versucht sie ausstehende Seiten einzeln erneut.
 
-Beide Wege nutzen dasselbe deutsche Sprachmodell, dieselbe Seitensegmentierung und dieselbe Renderauflösung von bis zu 216 dpi, begrenzt auf etwa sechs Millionen Pixel und 5.000 Pixel pro Kante. Die Parallelisierung benötigt mehr Arbeitsspeicher. Bei hoher Last den Haken vor dem Einlesen entfernen. Bereits gelesene Seiten bleiben im Arbeitsspeicher. Für einen Zeitvergleich die Anwendung vor jedem Durchlauf neu laden.
+Beide Wege nutzen dasselbe deutsche Sprachmodell, dieselbe Seitensegmentierung und dieselbe Renderauflösung von bis zu 216 dpi, begrenzt auf etwa sechs Millionen Pixel und 5.000 Pixel pro Kante. Die Parallelisierung benötigt mehr Arbeitsspeicher. Bei hoher Last den Haken vor dem Einlesen entfernen. Bereits gelesene Seiten bleiben für weitere Vergleiche im Arbeitsspeicher. Ein Wechsel zu reinem PDF-Text verwirft nicht benötigte OCR-Daten und umgekehrt. Der Wortvergleich läuft in einem separaten Worker. Für einen Zeitvergleich die Anwendung vor jedem Durchlauf neu laden.
 
 Die Anwendung lädt keine PDF-Dateien hoch. PDF.js, OCR, Sprachdaten und die Vergleichsbibliothek sind eingebettet. Ergebnisse und Originalausschnitte können vertrauliche Daten enthalten. Vor einer Veröffentlichung des Repositorys nur die Projektdateien übernehmen. Die Tests erzeugen ihre eigenen Beispieldokumente.
 
@@ -67,7 +88,12 @@ Der Build erzeugt `dist/pdf-compare-offline-1.1.0.html` und `dist/pdf-compare-of
 | --- | --- |
 | `VERSION` | Versionsnummer für den Build, das Browserfenster und den Textbericht |
 | `src/index.html` | HTML-Vorlage, Bedienoberfläche und CSS |
-| `src/app.js` | PDF-Verarbeitung, OCR, Textabgleich, Detailansicht und Export |
+| `src/app.js` | Dateizugriff, Ergebnisliste, Filter, Textbericht |
+| `src/compare.js`, `src/pipeline.js` | Textextraktion, Randprüfung, Vergleich und Seitenzuordnung |
+| `src/ocr.js` | OCR, Fortschritt und Zweitlesung |
+| `src/viewer.js`, `src/visual.js` | Detailansicht und Bildvergleich |
+| `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
+| `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
 | `THIRD_PARTY_NOTICES.txt` | Hinweise und Lizenztexte der eingebundenen Komponenten |
@@ -75,6 +101,10 @@ Der Build erzeugt `dist/pdf-compare-offline-1.1.0.html` und `dist/pdf-compare-of
 Änderungen in `src/` vornehmen und anschließend neu bauen. Die HTML-Vorlage enthält Platzhalter und ist erst nach dem Build ausführbar.
 
 ## Test und Laufzeitvergleich
+
+Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
+
+Die Browsertests prüfen auch Änderungen in Spalten, Zahlen und Verneinungen, manuelle Randfilter, leere Seiten, geschützte und beschädigte PDFs, Bewertung und Projektimport, Seitenzuordnung sowie OCR-Abbruch und Fortsetzung.
 
 Für die einmalige Einrichtung der Testumgebung wird Internetzugang benötigt. Im Projektordner ausführen.
 
@@ -113,7 +143,7 @@ Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Ver�
 
 ## Komponenten
 
-- [PDF.js](https://github.com/mozilla/pdf.js) 5.6.205 für PDF-Seiten und Text
+- [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 für PDF-Seiten und Text
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 und [Tesseract.js Core](https://github.com/naptha/tesseract.js-core) 6.0.0 für die OCR
 - [Deutsche Sprachdaten](https://github.com/naptha/tessdata) aus `@tesseract.js-data/deu` 1.0.0, Variante `4.0.0_best_int`
 - [jsdiff](https://github.com/kpdecker/jsdiff) 8.0.4 für den Wortvergleich
