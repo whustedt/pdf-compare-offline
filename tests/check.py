@@ -36,6 +36,8 @@ def run(browser, url, files, parallel, method="ocr"):
     tab.set_default_timeout(120_000)
     errors = []
     tab.on("pageerror", lambda exc: errors.append(str(exc)))
+    tab.on("request", lambda r: errors.append(r.url[:100])
+           if r.url.startswith(("http:", "https:", "ws:", "wss:")) else None)
     tab.context.set_offline(True)
     if parallel and os.getenv("CHECK_PARALLEL") == "1":
         # Exercise the actual two-worker path even on a two-core CI runner.
@@ -172,6 +174,8 @@ def run(browser, url, files, parallel, method="ocr"):
         tab.keyboard.press("Escape")
         tab.uncheck("#showIgnored")
         tab.select_option("#statusFilter", "")
+        tab.click("#undo")  # The comment is a separate undo step.
+        assert "Betrag nachfragen" not in tab.inner_text("#cards")
         for _ in range(7):
             tab.click("#undo")
 

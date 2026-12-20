@@ -474,7 +474,8 @@
       </svg>
       <h1>APP_DISPLAY_NAME</h1>
       <small>Offline · Alle Dateien bleiben auf deinem Gerät</small>
-      <button id="help">Hilfe</button>
+      <button id="theme" aria-pressed="false">Dunkelmodus</button
+      ><button id="help">Hilfe</button>
     </header>
     <div class="files">
       <label class="file">
@@ -527,6 +528,61 @@
         <button id="export" disabled>Textbericht sichern</button>
       </div>
     </div>
+    <details id="settings">
+      <summary>Profile, Kategorien und Projektsicherung</summary>
+      <div class="row">
+        <label
+          >Vergleichsprofil
+          <select id="profiles"></select
+        ></label>
+        <button id="applyProfile">Anwenden</button
+        ><button id="saveProfile">Als Profil merken</button>
+        <button id="deleteProfile">Profil löschen</button>
+      </div>
+      <div class="row">
+        <label
+          >Kategorie
+          <input id="categoryName" maxlength="28" placeholder="z. B. Rückfrage"
+        /></label>
+        <input
+          aria-label="Farbe"
+          type="color"
+          id="categoryColor"
+          value="#7437bd"
+        /><button id="addCategory">Hinzufügen</button>
+      </div>
+      <div class="row">
+        <label
+          ><input id="autosave" type="checkbox" />Automatisch lokal
+          sichern</label
+        >
+        <button id="recover">Sicherung laden</button
+        ><button id="forget">Sicherung löschen</button>
+        <small id="backupStatus" role="status"></small>
+      </div>
+      <small
+        >Lokale Sicherungen enthalten Textstellen und Kommentare im Klartext.
+        Nur auf eigenen Geräten aktivieren. Bei privaten Fenstern und Daten-URLs
+        bitte „Projekt sichern“ verwenden.</small
+      >
+      <div class="row">
+        <button id="migrate">Bewertungen aus früherer Version übernehmen</button
+        ><input id="previous" type="file" accept=".json" hidden />
+        <small
+          >Gleiches PDF A und neue Fassung als PDF B öffnen, dann die vorherige
+          Projektdatei wählen.</small
+        >
+      </div>
+    </details>
+    <dialog id="transfer">
+      <h2>Bewertungen übernehmen</h2>
+      <p id="transferInfo"></p>
+      <div id="candidates"></div>
+      <div class="row">
+        <button id="acceptTransfer" class="active">Auswahl übernehmen</button
+        ><button id="cancelTransfer">Abbrechen</button>
+      </div>
+    </dialog>
     <section id="results">
       <button id="cancel" hidden style="float: right">Stoppen</button>
       <div id="summary" role="status">
@@ -539,6 +595,26 @@
       <div id="audit"></div>
       <button hidden id="resume">OCR fortsetzen</button>
       <div class="row" id="manage" hidden>
+        <div class="row" id="reviewBar">
+          <progress id="progress"></progress><strong id="done"></strong>
+          <input
+            type="search"
+            id="search"
+            placeholder="Text oder Kommentar"
+            aria-label="Text oder Kommentar"
+          />
+          <label><input type="checkbox" id="stars" />Lesezeichen</label>
+          <select id="risk" aria-label="Prüfhinweis">
+            <option value="">Alle Hinweise</option>
+            <option>Mit Hinweis</option>
+            <option>Betrag</option>
+            <option>Frist</option>
+            <option>Datum</option>
+            <option>Prozent</option>
+            <option>Negation</option>
+            <option>Verpflichtung</option>
+          </select>
+        </div>
         <label>
           <input id="showIgnored" type="checkbox" />
           <span id="showCount"></span>
@@ -553,9 +629,14 @@
         </select>
         <select id="statusFilter" aria-label="Bewertung"></select>
         <select id="overview" aria-label="Fundstellen"></select>
-        <button id="undo">Rückgängig</button>
+        <button id="undo">Rückgängig</button
+        ><button id="redo">Wiederholen</button>
         <button id="resultView" class="active">Ergebnis nebeneinander</button>
-        <button id="report">Prüfbericht (HTML)</button>
+        <button id="printReport">PDF / Drucken</button
+        ><label
+          ><input type="checkbox" id="onlyRelevant" />Nur „Relevant“ im
+          Bericht</label
+        ><button id="report">Prüfbericht (HTML)</button>
         <button id="restore">Alle wiederherstellen</button>
         <small>Ignorierte Blöcke entfallen im Textbericht.</small>
       </div>
@@ -1044,6 +1125,283 @@
         }
       }
     </style>
+    <style>
+      #settings {
+        margin: 0 0 16px;
+        border: 1px solid #bac8de;
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      #settings summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #settings .row {
+        margin: 12px 0;
+      }
+      #settings input:not([type='checkbox']),
+      #search {
+        border: 1px solid #bac8de;
+        border-radius: 8px;
+        padding: 7px;
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+      }
+      #settings input[type='color'] {
+        height: 38px;
+        padding: 2px;
+      }
+      #reviewBar {
+        width: 100%;
+        gap: 12px;
+      }
+      #reviewBar progress {
+        accent-color: #078363;
+        max-width: 30%;
+      }
+      #transfer {
+        width: min(720px, 94vw);
+        max-width: 94vw;
+      }
+      #candidates {
+        max-height: 58vh;
+        overflow: auto;
+      }
+      #candidates label {
+        display: block;
+        border-top: 1px solid #cbd4e4;
+        padding: 12px;
+        overflow-wrap: anywhere;
+      }
+      #candidates small {
+        display: block;
+      }
+      #hint {
+        background: #fff0c2;
+        color: #593e09;
+        padding: 3px 12px;
+      }
+      #bookmark[aria-pressed='true'] {
+        background: #ffe5a0;
+        color: #422e00;
+      }
+      #sourceHead #detailTools {
+        min-width: 0;
+      }
+      #detailTools select {
+        max-width: 100%;
+      }
+      #source #sourceHead,
+      #comparisonBar {
+        max-height: 52vh;
+        overflow: auto;
+      }
+      #detailTools label {
+        min-width: 0;
+      }
+      #sourceHead #rating {
+        max-width: 180px;
+      }
+      #panes,
+      .book {
+        touch-action: pan-x pan-y;
+      }
+      #comparisonBar #categories {
+        min-width: 0;
+      }
+      #categories button {
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+      #hitPosition {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      #sourceHead #comment {
+        border: 1px solid #aebad0;
+        border-radius: 8px;
+      }
+      @media (max-width: 960px) {
+        #sourceHead #rating {
+          max-width: 125px;
+          width: 100%;
+        }
+        #source #sourceHead {
+          grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+        }
+        #sourceHead #ignoreDetail {
+          overflow-wrap: anywhere;
+          white-space: normal;
+        }
+        #sourceHead #detailTools {
+          max-height: calc(52vh - 105px);
+        }
+        #comparison.showList #comparisonBar {
+          max-height: 55dvh;
+        }
+      }
+      html.dark {
+        color-scheme: dark;
+        background: #101721;
+      }
+      html.dark
+        :is(
+          body,
+          header,
+          nav,
+          dialog,
+          article,
+          button,
+          select,
+          input,
+          details,
+          .side,
+          #sourceHead,
+          .sheetBar,
+          #resultGrid section,
+          #resultGrid aside,
+          #hitList button,
+          #summary,
+          #audit,
+          #manage,
+          #bar,
+          .cardHead,
+          #results,
+          #graphic,
+          #source
+        ) {
+        background-color: #192434;
+        color: #ebf1fa;
+        border-color: #475a72;
+      }
+      html.dark :is(small, footer, .meta, #detail, label, .side p, h1, h2, h3) {
+        color: #c4d2e6;
+      }
+      html.dark :is(.book, .paperView, #panes) {
+        background: #101721;
+      }
+      html.dark .book small {
+        color: #bccce3;
+      }
+      html.dark button:is(:hover, .active, [aria-pressed='true']),
+      html.dark #hitList button[aria-current='true'] {
+        background: #314b83;
+        color: white;
+      }
+      html.dark .file,
+      html.dark article h3,
+      html.dark #audit summary,
+      html.dark #hitList small,
+      html.dark #audit section {
+        background: #22344b;
+        color: #dce7f9;
+      }
+      html.dark button:enabled:hover,
+      html.dark label.file:hover,
+      html.dark .over {
+        background: #314b83 !important;
+        color: white;
+      }
+      html.dark #printBody :is(h1, h2, small) {
+        color: #1b263b;
+      }
+      html.dark body.printing,
+      html.dark body.printing main {
+        background: white;
+        color-scheme: light;
+      }
+      html.dark #hint {
+        color: #593e09;
+      }
+      html.dark #summary.warn {
+        background: #573b15;
+        color: #ffedc7;
+      }
+      #candidates select {
+        display: block;
+        width: 100%;
+        text-overflow: ellipsis;
+      }
+      #settings .row label {
+        min-width: 0;
+      }
+      #profiles,
+      #statusFilter {
+        max-width: 100%;
+      }
+      html.dark button:disabled {
+        opacity: 0.55;
+      }
+      body.printing main > *:not(#printPreview) {
+        display: none !important;
+      }
+      .bookPage .band.word {
+        border-left: 0;
+        min-width: 2px;
+        box-shadow: inset 0 -2px var(--ink);
+      }
+      #printPreview {
+        background: white;
+        color: #1b263b;
+        padding: 16px;
+      }
+      #printPreview > .row {
+        position: sticky;
+        top: 0;
+        background: white;
+        padding: 10px;
+        border-bottom: 1px solid #adb9ca;
+      }
+      #printBody {
+        max-width: 960px;
+        margin: auto;
+        overflow-wrap: anywhere;
+        font: 11pt/1.5 system-ui;
+      }
+      #printBody h2 {
+        border-top: 1px solid #9aacc2;
+        padding-top: 10px;
+        font-size: 13pt;
+        break-after: avoid;
+      }
+      #printBody section {
+        break-inside: avoid;
+      }
+      #printBody img {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+      }
+      #printBody .columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      #printBody mark {
+        color: #141e30;
+        font-weight: bold;
+        text-decoration: underline;
+        background: #ffed9d;
+      }
+      @media print {
+        @page {
+          margin: 14mm;
+          size: A4;
+        }
+        body.printing,
+        #printPreview {
+          padding: 0;
+          margin: 0;
+        }
+        #printPreview > .row {
+          display: none;
+        }
+        #printBody {
+          print-color-adjust: exact;
+        }
+      }
+    </style>
     <dialog id="source" aria-label="Originalseiten vergleichen">
       <div class="row" id="sourceHead">
         <h2 id="caption">Originalseiten</h2>
@@ -1077,7 +1435,14 @@
             <option value="150">150 %</option>
             <option value="200">200 %</option>
           </select>
-          <button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
+          <button id="bookmark" aria-pressed="false">☆ Lesezeichen</button>
+          <label
+            >Identische Änderungen
+            <select id="batchRating"></select
+          ></label>
+          <button id="batch"></button>
+          <button id="redoDetail">Wiederholen</button
+          ><button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
           <button id="detailResult">Ergebnis nebeneinander</button>
           <button id="homePage">Zu den Fundstellen</button>
         </div>
@@ -1109,6 +1474,7 @@
           </button>
         </form>
       </div>
+      <small id="hint" hidden></small>
       <div id="panes"></div>
     </dialog>
 
@@ -1287,6 +1653,14 @@
         </span>
       </footer>
     </div>
+    <section id="printPreview" hidden>
+      <div class="row">
+        <button id="printNow" class="active">Drucken / Als PDF sichern</button
+        ><button id="endPrint">Zurück</button
+        ><span id="printStatus" role="status"></span>
+      </div>
+      <div id="printBody"></div>
+    </section>
     <dialog id="info">
       <form method="dialog">
         <button style="float: right">Schließen</button>

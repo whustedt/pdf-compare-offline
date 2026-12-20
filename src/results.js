@@ -16,8 +16,9 @@ function visitRows(group, k, visit, limit = Infinity) {
     for (let i = lo; i < hi; i++) {
       const t = tokens[i];
       if (t.p > limit) break;
-      visit(t.p, t.pos, t.ht, false);
-      if (t.lastPos != null) visit(t.end, t.lastPos, t.lastHt, false);
+      visit(t.p, t.pos, t.ht, false, t.box);
+      if (t.lastPos != null)
+        visit(t.end, t.lastPos, t.lastHt, false, t.lastBox);
     }
   }
 }
@@ -102,6 +103,7 @@ function createBooks() {
         n ? 'Seite ' + n + ' / ' + docs[k].numPages : 'Keine zugeordnete Seite',
       );
       const slot = add(book, 'div');
+      slot.style.width = 'var(--book-width,100%)';
       slot.style.aspectRatio = String(ratio);
       if (!n) return;
       const paper = add(slot, 'div');
@@ -117,18 +119,28 @@ function createBooks() {
   pinBooks();
 }
 let origins = [],
-  expected = [];
+  expected = [],
+  horizontal = [],
+  expectedX = [];
 function pinBooks() {
   origins = books.map((b) => b.scrollTop);
   expected = origins.slice();
+  horizontal = books.map((b) => b.scrollLeft);
+  expectedX = horizontal.slice();
 }
 $('resultSync').onchange = pinBooks;
 books.forEach(
   (book, k) =>
     (book.onscroll = () => {
-      if (!$('resultSync').checked || book.scrollTop === expected[k]) return;
-      expected[k] = book.scrollTop;
+      if (!$('resultSync').checked) return;
       const other = books[1 - k];
+      if (book.scrollLeft !== expectedX[k]) {
+        expectedX[k] = book.scrollLeft;
+        other.scrollLeft = horizontal[1 - k] + book.scrollLeft - horizontal[k];
+        expectedX[1 - k] = other.scrollLeft;
+      }
+      if (book.scrollTop === expected[k]) return;
+      expected[k] = book.scrollTop;
       other.scrollTop = origins[1 - k] + book.scrollTop - origins[k];
       expected[1 - k] = other.scrollTop;
     }),
@@ -149,6 +161,7 @@ function selectHit(hit) {
   hit.sides.forEach(({ anchor }, k) => {
     const paper = bookPages[k][anchor.p],
       book = books[k];
+    book.scrollLeft = paper.clientWidth * anchor.x - book.clientWidth / 2;
     book.scrollTop =
       paper.offsetTop +
       paper.clientHeight * (anchor.pos ?? 0) -
@@ -158,14 +171,20 @@ function selectHit(hit) {
 }
 function markHit(hit, k) {
   const seen = new Set();
-  visitRows(hit.g, k, (n, pos, ht, gap) => {
-    if (!Number.isFinite(pos) || seen.has(n + ':' + pos)) return;
-    seen.add(n + ':' + pos);
+  visitRows(hit.g, k, (n, pos, ht, gap, box) => {
+    const key = [n, pos, box?.x, box?.w].join(':');
+    if (!Number.isFinite(pos) || seen.has(key)) return;
+    seen.add(key);
     const band = add(bookPages[k][n], 'div');
     band.className = gap ? 'band gap' : 'band';
     const size = (ht || 0.018) * 125;
     band.style.top = pos * 100 - size / 2 + '%';
     band.style.height = size + '%';
+    if (box) {
+      band.classList.add('word');
+      band.style.left = box.x * 100 + '%';
+      band.style.width = box.w * 100 + '%';
+    }
     band.style.setProperty('--ink', inks[hit.status]);
     band.title = hit.label + (gap ? ' · Kontext' : '');
     band.onclick = () => selectHit(hit);
@@ -234,7 +253,7 @@ function openResults(initial) {
   commitComment();
   showList(false);
   entries = changes
-    .filter((g) => !ignored.has(g.key))
+    .filter((g) => !ignored.has(g.key) && (initial || matchesKind(g)))
     .map((g) => {
       const status = state(g),
         { sides, type } = item(g);
@@ -242,7 +261,15 @@ function openResults(initial) {
         g,
         sides,
         status,
-        label: g.index + 1 + ' · ' + status + ' · ' + type,
+        label:
+          g.index +
+          1 +
+          ' · ' +
+          status +
+          ' · ' +
+          type +
+          (stars.has(g.key) ? ' ★' : '') +
+          (g.hints.length ? ' · ' + g.hints.join(', ') : ''),
       };
     });
   const categories = $('categories');
@@ -281,6 +308,8 @@ comparison.onkeydown = (e) => {
 };
 comparison.onclose = () => {
   observer.disconnect();
+  bookZoom = 100;
+  for (const book of books) book.style.removeProperty('--book-width');
   for (const paper of renders.keys()) dropPage(paper);
   books.forEach((book) => book.replaceChildren());
   $('hitList').replaceChildren();

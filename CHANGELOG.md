@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Originale zeigen geänderte Wörter, soweit Positionsdaten vorliegen. Mobil stehen gemeinsamer Zoom, Wischgesten und eine speichersparende Detailansicht mit Vorladen bereit.
+- Prüfhinweise, Sammelbewertungen, Lesezeichen, Fortschritt, Suche, eigene Kategorien, Profile und Dunkelmodus ergänzt. Kommentare und Bewertungen lassen sich rückgängig machen und wiederholen.
+- Optional lokal sichern und frühere Bewertungen bei gleichbleibendem PDF A für eine neue Fassung übernehmen.
+- Druckbarer PDF-Bericht mit Prüfsummen, Originalausschnitten und optionaler Beschränkung auf relevante Änderungen.
+- Automatisierte Offline-, Layout- und Leistungstests mit Screenshots als separates PR-Artefakt.
+
 ## PDF Compare Offline 1.3.0
 
 - Auf kleinen Bildschirmen nutzt der Seitenvergleich den ganzen Bildschirm. Fundstellenliste, Filter und Detailoptionen lassen sich einblenden.

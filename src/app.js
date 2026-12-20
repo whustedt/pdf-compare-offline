@@ -42,7 +42,7 @@ let page = 1,
   stopSearch = false;
 function lock(b) {
   busy = b;
-  $('audit').inert = b;
+  $('audit').inert = $('settings').inert = b;
   $('manage').inert = b;
   $('cards').inert = b;
   for (const el of document.querySelectorAll(
@@ -87,6 +87,7 @@ $('content').onclick = () => tab(false);
 $('visual').onclick = () => tab(true);
 function reset() {
   $('audit').replaceChildren();
+  $('autosave').disabled = $('recover').disabled = $('forget').disabled = true;
   summary.classList.remove('warn');
   $('resume').hidden = true;
   current = null;
@@ -95,6 +96,8 @@ function reset() {
   sharedEdges.clear();
   sheet.width = sheet.height = 0;
   selectedIndex = 0;
+  identical.clear();
+  clearPreload();
 
   $('manage').hidden = true;
   watch.disconnect();
@@ -121,8 +124,8 @@ function add(parent, tag, s = '') {
   parent.append(el);
   return el;
 }
-function more() {
-  const limit = Math.min(shown + 40, changes.length);
+function more(until = shown + 40) {
+  const limit = Math.min(until, changes.length);
   for (; shown < limit; shown++) {
     const { type, sides } = item(changes[shown]),
       card = add(cards, 'article');
@@ -176,7 +179,9 @@ function keyFor(g) {
 function updateMeta(el) {
   const g = el.group;
   el.querySelector('.meta').textContent = [
+    stars.has(g.key) ? '★' : '',
     state(g),
+    ...g.hints,
     g.move ? '↔ ' + g.move : '',
     notes.get(g.key),
   ]
@@ -185,6 +190,10 @@ function updateMeta(el) {
 }
 function refresh() {
   updateOverview();
+  const done = changes.length - changes.filter(isOpen).length;
+  $('progress').max = changes.length || 1;
+  $('progress').value = done;
+  $('done').textContent = done + ' von ' + changes.length + ' geprüft';
   const count = changes.filter((g) => ignored.has(g.key)).length;
   $('manage').hidden = !changes.length;
   $('showCount').textContent = 'Ignorierte anzeigen (' + count + ')';
@@ -230,16 +239,16 @@ function paintPanel(p) {
   ctx.drawImage(original, 0, 0);
   const rows = new Map(),
     all = $('allMarks').checked;
-  function line(pos, ht, current, gap) {
+  function line(pos, ht, current, gap, box) {
     if (!Number.isFinite(pos)) return;
-    const id = Math.round(pos * c.height);
+    const id = [Math.round(pos * c.height), box?.x, box?.w].join(':');
     const old = rows.get(id);
     if (
       !old ||
       (current && !old.current) ||
       (old.gap && !gap && current === old.current)
     )
-      rows.set(id, { pos, ht, current, gap });
+      rows.set(id, { pos, ht, current, gap, box });
   }
   for (const g of changes) {
     const current = g.index === selectedIndex;
@@ -247,18 +256,23 @@ function paintPanel(p) {
     visitRows(
       g,
       k,
-      (page, pos, ht, gap) => {
-        if (page === n) line(pos, ht, current, gap);
+      (page, pos, ht, gap, box) => {
+        if (page === n) line(pos, ht, current, gap, box);
       },
       n,
     );
   }
-  for (const { pos, ht, current, gap } of rows.values()) {
+  for (const { pos, ht, current, gap, box } of rows.values()) {
     const height = Math.max(14, (ht || 0.018) * c.height * 1.25),
       top = pos * c.height - height / 2;
     ctx.fillStyle = gap ? '#3766ff' : k ? '#00ab78' : '#ee245b';
     ctx.globalAlpha = current ? 0.24 : 0.13;
-    ctx.fillRect(0, top, c.width, height);
+    ctx.fillRect(
+      box ? box.x * c.width : 0,
+      top,
+      box ? box.w * c.width : c.width,
+      height,
+    );
     ctx.globalAlpha = 1;
     if (current) ctx.fillRect(0, top, Math.max(6, c.width * 0.006), height);
   }
@@ -416,6 +430,7 @@ $('apply').onclick = () => {
   if (max) analyze();
 };
 async function analyze() {
+  flushBackup();
   reset();
   lock(true);
   cancelled = false;
@@ -458,6 +473,7 @@ async function analyze() {
     changes.forEach((g, index) => {
       g.key = keyFor(g);
       g.index = index;
+      prepareReview(g);
     });
     say(
       changes.length
@@ -481,6 +497,8 @@ async function analyze() {
       ' Randzeilen ausgeblendet.';
     more();
     $('export').disabled = false;
+    backupControls();
+    scheduleBackup();
   } catch (e) {
     if (!cancelled) console.error(e);
     detail.textContent = '';
@@ -550,6 +568,7 @@ function load(files, i) {
 }
 async function openFiles(files, i) {
   if (busy || !files.length) return;
+  flushBackup();
   lock(true);
   reset();
   tab(false);

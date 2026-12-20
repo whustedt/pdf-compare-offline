@@ -88,7 +88,9 @@ function centerPanes() {
     view.scrollTop = Number.isFinite(pos)
       ? c.clientHeight * pos - view.clientHeight / 2
       : 0;
-    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+    view.scrollLeft =
+      view.scrollWidth * (n === p.side.anchor.p ? p.side.anchor.x : 0.5) -
+      view.clientWidth / 2;
   }
   pinScroll();
 }
@@ -124,6 +126,8 @@ source.addEventListener('close', () => {
   commitComment();
   commentGroup = null;
   toggleTools.setAttribute('aria-expanded', 'false');
+  releasePanels();
+  clearPreload();
   panels = [];
   panes.replaceChildren();
 });
@@ -142,6 +146,7 @@ function nextPending(direction = 1) {
 }
 function syncReview() {
   const g = changes[selectedIndex];
+  updateReviewTools(g);
   $('rating').value = state(g);
   commitComment();
   commentGroup = g;
@@ -168,7 +173,7 @@ $('prevOpen').onclick = () => openNextPending(-1);
 function openNextPending(direction = 1) {
   const i = nextPending(direction);
   if (i < 0) return false;
-  while (shown <= i) more();
+  if (shown <= i) more(i + 1);
   openSource(item(changes[i]).sides, i + 1);
   return true;
 }
@@ -177,6 +182,7 @@ function openSource(sides, num) {
   syncReview();
   const generation = ++previewId;
 
+  releasePanels();
   panes.replaceChildren();
   panels = sides.map((side, k) => {
     const panel = add(panes, 'section');
@@ -206,6 +212,7 @@ function openSource(sides, num) {
   });
   if (!source.open) source.showModal();
   for (const p of panels) renderPanel(p, p.side.anchor.p);
+  preloadNext();
 }
 async function renderPanel(p, n) {
   const {
@@ -217,6 +224,8 @@ async function renderPanel(p, n) {
     } = p,
     doc = docs[k];
   if (n < 1 || n > doc.numPages) return;
+  p.task?.cancel();
+  if (p.page && p.n !== n) p.page.cleanup();
   const seq = ++p.seq;
   p.n = n;
   updateArrows();
@@ -230,14 +239,24 @@ async function renderPanel(p, n) {
   try {
     const pg = await doc.getPage(n),
       v = pg.getViewport({ scale: 1 }),
+      width = matchMedia('(max-width:960px)').matches
+        ? Math.min(1600, Math.max(1080, innerWidth * 2))
+        : 2200,
       viewport = pg.getViewport({
-        scale: Math.min(2200 / v.width, 3300 / v.height),
+        scale: Math.min(width / v.width, (1.5 * width) / v.height),
       });
+    if (p.generation !== previewId || p.seq !== seq) return;
+    p.page = pg;
     const tmp = document.createElement('canvas');
     tmp.width = viewport.width;
     tmp.height = viewport.height;
-    await pg.render({ canvasContext: tmp.getContext('2d'), viewport }).promise;
-    if (p.generation !== previewId || p.seq !== seq) return;
+    p.task = pg.render({ canvasContext: tmp.getContext('2d'), viewport });
+    await p.task.promise;
+    if (p.generation !== previewId || p.seq !== seq) {
+      tmp.width = 0;
+      return;
+    }
+    if (p.original) p.original.width = 0;
     c.width = tmp.width;
     c.height = tmp.height;
     p.original = tmp;
@@ -247,10 +266,12 @@ async function renderPanel(p, n) {
     view.scrollTop = focus
       ? c.clientHeight * anchor.pos - view.clientHeight / 2
       : 0;
-    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+    view.scrollLeft =
+      view.scrollWidth * (n === p.side.anchor.p ? p.side.anchor.x : 0.5) -
+      view.clientWidth / 2;
     pinScroll();
   } catch {
     if (p.seq === seq) cap.textContent = 'Vorschau nicht verfügbar';
   }
 }
-$('more').onclick = more;
+$('more').onclick = () => more();

@@ -27,6 +27,7 @@ def verify(browser, files, html):
         page.set_content(html)
     page.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
     assert page.evaluate("location.protocol") == "data:"
+    assert page.is_disabled("#autosave")
     available = page.evaluate("!!globalThis.crypto?.subtle")
     print("Web Crypto available:", available, flush=True)
     if not direct:
@@ -37,6 +38,7 @@ def verify(browser, files, html):
         page.wait_for_selector("#content:enabled")
         assert "konnte nicht" not in page.inner_text("#summary"), page.inner_text("#summary")
     assert page.locator("article").count() == 8, page.inner_text("#results")[:300]
+    assert page.is_disabled("#autosave")
     page.locator(".side button").first.click()
     assert not page.is_visible("#magnify")
     page.click("#toggleTools")

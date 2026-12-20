@@ -39,18 +39,34 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 - **Ignorierte anzeigen** blendet zurückgestellte Blöcke in der Liste ein. **Alle wiederherstellen** setzt die Auswahl zurück. Beim Laden neuer Dateien oder Neuladen der HTML-Datei geht sie verloren. Nach Filteränderungen bleiben nur eindeutig wiedererkannte Blöcke ignoriert.
 - **Textbericht sichern** schreibt alle nicht ignorierten Änderungen nach `Textvergleich.txt`. Doppelte eckige Klammern markieren abweichenden Wortlaut. Die ursprünglichen Blocknummern bleiben erhalten. Bereits abgeschlossene Zweitlesungen sind enthalten.
 
+### Prüfhinweise und Sammelaktionen
+
+- Beträge, Fristen, Datumsangaben, Prozentwerte, Negationen und Verpflichtungen erhalten regelbasierte Prüfhinweise. Die App berücksichtigt bei Zahlen auch benachbarte Wörter. Die Hinweise können fehlen oder falsch zugeordnet sein. Die Bewertung triffst du selbst.
+- Suche in Wortlaut, angezeigtem Kontext und Kommentaren. Mit dem Stern im Detailfenster markierst du eine Stelle zum Wiedervorlegen. Die Filter lassen sich kombinieren. Der Fortschritt zählt alle Stellen, deren Bewertung nicht mehr „Offen“ ist, einschließlich ignorierter Stellen.
+- Gleiche geänderte Textfolgen in beiden Fassungen lassen sich im Detailfenster gemeinsam bewerten. Der umgebende Absatz kann unterschiedlich sein. Die Aktion gilt auch für ausgeblendete Treffer und überschreibt nach Bestätigung frühere Bewertungen. Mit **Rückgängig** setzt du den gesamten Schritt zurück.
+- **Profile, Kategorien und Projektsicherung** enthält Voreinstellungen für Verträge, Scans und ungruppierte Vergleiche. Eigene Profile merken sich die Textquelle und die Optionen für Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung. Individuelle Randwerte bleiben beim Dokument. Profile bleiben lokal im Browser oder bei gesperrtem Speicher bis zum Schließen der Seite. Bis zu 24 eigene Bewertungskategorien mit Farbe werden im Projekt gespeichert.
+- **Dunkelmodus** wechselt die Oberfläche. Die PDF-Seiten behalten ihre Originalfarben.
+
 ### Prüfen und fortsetzen
 
 1. **Textquelle und Seiten prüfen** zeigt für jede Seite die verwendete Methode. Bei einem unvollständigen Vergleich die betroffenen Seiten im Seitenbild öffnen oder mit **Seite mit OCR neu lesen** erneut prüfen. Eine manuelle OCR-Auswahl bleibt bis zum Zurücksetzen bestehen. Nach einem Stopp kannst du mit **OCR fortsetzen** an den bereits gelesenen Seiten anknüpfen.
 2. Nach Art und Bewertung filtern oder in **Fundstellen** direkt zur gewünschten Nummer springen. Zahlenänderungen haben einen zusätzlichen Rahmen. Eindeutig zusammenpassende Einfügungen und Löschungen mit mindestens zwölf Zeichen werden als mögliche Verschiebung verknüpft. Beide Enden bleiben separat prüfbar.
-3. Im Detail **Offen**, **Akzeptiert**, **Relevant**, **Unsicher** oder **Ignoriert** wählen und einen Kommentar erfassen. Nur offene Stellen zählen für die Vor- und Zurücknavigation. Außerhalb von Eingabefeldern funktionieren ← und →, **I** zum Ignorieren, **Strg/Cmd + Z** für die letzten 50 Bewertungen, **+** und **−** zum Zoomen sowie **Esc** zum Schließen.
+3. Im Detail **Offen**, **Akzeptiert**, **Relevant**, **Unsicher** oder **Ignoriert** wählen und einen Kommentar erfassen. Nur offene Stellen zählen für die Vor- und Zurücknavigation. Außerhalb von Eingabefeldern funktionieren ← und →, **I** zum Ignorieren, **Strg/Cmd + Z** für die letzten 50 Bewertungen, Kommentare und Lesezeichen sowie **Strg/Cmd + Umschalt + Z** zum Wiederholen, **+** und **−** zum Zoomen sowie **Esc** zum Schließen.
 4. **Projekt sichern** speichert Einstellungen, Kommentare, Bewertungen und die letzte Fundstelle lokal. Zum Fortsetzen dieselben Originale in derselben Reihenfolge öffnen und **Projekt laden** wählen. SHA-256-Prüfsummen identifizieren die Dateien. Die Zuordnung von Bewertungen hängt auch vom erkannten Wortlaut und dessen Position ab.
 5. **Prüfbericht (HTML)** enthält alle Fundstellen einschließlich ignorierter Blöcke und lässt sich im Browser drucken. **Projektdateien und Berichte enthalten unter Umständen vertrauliche Textauszüge.** Die Projektdatei enthält keine Original-PDFs.
+
+**Lokale Sicherung** ist standardmäßig aus. Nach dem Öffnen beider Dateien kannst du sie für das PDF-Paar aktivieren. Änderungen an Bewertungen, Lesezeichen und übernommenen Kommentaren werden nach kurzer Pause im Browser gesichert. Nach erneutem Öffnen beider PDFs **Sicherung laden** wählen. Nach dem Laden die Automatik bei Bedarf erneut einschalten. **Sicherung löschen** entfernt die lokale Kopie für dieses Paar. Sie enthält unverschlüsselte Textstellen und Kommentare. Der Browser kann Speicher sperren oder löschen. Bei einer Base64-Daten-URL über iOS-Kurzbefehle verwende **Projekt sichern**.
+
+**Neue Fassung** · Speichere zuerst den Vergleich A/B mit **Projekt sichern**. Bei älteren Projektdateien einmal beide ursprünglichen PDFs und das Projekt laden und erneut sichern. Öffne anschließend A und die neue Fassung C. Unter **Bewertungen aus früherer Version übernehmen** wählst du die A/B-Projektdatei. Die Prüfsumme von A muss übereinstimmen. Zur Auswahl stehen nur gleiche Änderungen mit freiem Ziel. Die App wählt eindeutige Treffer mit gleichem Textumfeld vor. Prüfe die Zuordnung und wähle für unklare Fälle einzeln das Ziel oder „Auslassen“. Erst **Auswahl übernehmen** überträgt Bewertungen, Lesezeichen und Kommentare. Geänderte Wortlaute bleiben offen.
+
+**PDF / Drucken** erstellt eine Vorschau mit Datum, Dateinamen, SHA-256-Prüfsummen, Zählung nach Kategorie, Kommentaren, Alt- und Neutext und markierten Originalausschnitten. Wähle im Druckdialog die PDF-Ausgabe. **Nur „Relevant“ im Bericht** beschränkt PDF- und HTML-Bericht auf diese Kategorie. Prüfe vor dem Weitergeben auch benachbarte Textstellen in den Ausschnitten.
 
 ![Ergebnis mit unvollständig gelesenen Seiten und Zahlenänderungen](docs/vergleich.png)
 ![Bewertung und Kommentar im Detail](docs/details.png)
 
 ### Ergebnis nebeneinander
+
+Auf dem Smartphone kannst du bei Seitenbreite horizontal zur nächsten oder vorherigen Fundstelle wischen. Mit zwei Fingern vergrößerst du beide Originale gemeinsam bis 200 %. In der Detailansicht lädt die App die nächste offene Seite vor und begrenzt die Renderauflösung auf kleinen Bildschirmen. Markierungen nutzen bei OCR die erkannten Wortgrenzen. Bei PDF-Text wird die Position innerhalb eines Textabschnitts aus Zeichenbreiten geschätzt. Bei ungewöhnlichen Schriftarten kann die Markierung abweichen. Fehlen Koordinaten, bleibt soweit möglich die Zeilenmarkierung.
 
 Auf dem Smartphone stehen die PDFs im Hochformat untereinander und im Querformat nebeneinander. Über **Liste** öffnest du die Kategorien, Kommentare und die Einstellung für synchrones Scrollen. Tippe auf eine Fundstelle, um direkt zu beiden Seiten zurückzukehren. Mit den Pfeilen wechselst du auch bei geschlossener Liste zwischen den Treffern.
 
@@ -101,6 +117,8 @@ Der Build erzeugt `dist/pdf-compare-offline-1.3.0.html` und `dist/pdf-compare-of
 | `src/ocr.js` | OCR, Fortschritt und Zweitlesung |
 | `src/viewer.js`, `src/visual.js` | Detailansicht und Bildvergleich |
 | `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
+| `src/review.js`, `src/workspace.js` | Prüfhinweise, Filter, Kategorien, lokale Sicherung und Versionswechsel |
+| `src/gestures.js`, `src/print.js` | Touch-Bedienung, Vorladen und PDF-Druckvorschau |
 | `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
@@ -123,6 +141,7 @@ python -m pip install -r tests/requirements.txt
 python -m playwright install chromium
 python build.py
 python tests/check.py
+python tests/review.py
 ```
 
 Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Programmdatei zeigen. Der Test erzeugt zwei vierseitige PDFs mit acht Abweichungen. Er prüft die Detailansicht, das synchronisierte Scrollen und Blättern, das Ignorieren und Wiederherstellen, den Bericht und die Übereinstimmung von OCR-Texten, Positionen und Änderungsbereichen. Die Browserläufe erfolgen offline. Bei zu wenigen Ressourcen meldet der Test, wenn die serielle Verarbeitung zum Einsatz kam.
@@ -130,6 +149,8 @@ Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Prog
 Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauerte der Vergleich 7,15 Sekunden, parallel 4,47 Sekunden. Die erfassten Ergebnisse waren identisch. Die Laufzeit hängt von Hardware, Browser und Seiteninhalt ab.
 
 ## Pull Requests testen
+
+Der Workflow speichert zusätzlich Screenshots synthetischer Testdokumente und Laufzeit- und Speichermesswerte in einem separaten ZIP. Der Chromium-Test vergleicht zwei Tabellen-PDFs mit je 80 Seiten und prüft das Zeitlimit von 90 Sekunden und den gemeldeten JavaScript-Heap unter 512 MiB. Dieser Wert erfasst nur einen Teil des Browser-Speicherverbrauchs.
 
 Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Bei neuen erfolgreichen Testläufen wird der Link im Kommentar aktualisiert. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
 
@@ -151,6 +172,7 @@ Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befe
 ```sh
 GITHUB_REF="refs/tags/v$(cat VERSION)" python tests/package_check.py
 CHECK_PARALLEL=1 python tests/check.py
+python tests/review.py
 ```
 
 Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Veröffentlichen auf GitHub benötigen eine Netzwerkverbindung.
