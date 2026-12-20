@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
+      preview_url: ${{ steps.preview.outputs.artifact-url }}
       vendor_changed: ${{ steps.snapshot.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +79,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: git diff HEAD -- VERSION README.md CHANGELOG.md > dist/version.patch
       - name: Store tested files
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tested-package
@@ -89,6 +91,57 @@ jobs:
             dist/release-notes.md
           if-no-files-found: error
           retention-days: 7
+      - name: Upload tested HTML for PR review
+        if: github.event_name == 'pull_request'
+        id: preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: PDF-Compare-PR-${{ github.event.number }}-${{ github.run_attempt }}
+          path: dist/pdf-compare-offline-*.html
+          if-no-files-found: error
+          retention-days: 14
+      - name: Link preview in run summary
+        if: github.event_name == 'pull_request'
+        env:
+          URL: ${{ steps.preview.outputs.artifact-url }}
+        run: echo "[Getestete HTML-Datei als ZIP herunterladen]($URL)" >> "$GITHUB_STEP_SUMMARY"
+
+  preview-link:
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout or execution of PR code with write access.
+      - name: Update the download link for the current PR revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ needs.test.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
+          [[ "$current" == "$HEAD_SHA" ]] || exit 0
+          test -n "$URL"
+          marker='<!-- pdf-compare-preview -->'
+          body="$marker
+          **[Getestete HTML-Datei als ZIP herunterladen]($URL)** · Stand \`${HEAD_SHA:0:7}\`
+
+          Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Der Download ist ab dem Testlauf 14 Tage verfügbar."
+          comment=$(gh api --paginate "$repo/issues/$PR/comments" --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pdf-compare-preview -->"))) | .id')
+          if [[ -n "$comment" ]]; then
+            gh api --silent -X PATCH "$repo/issues/comments/$comment" -f body="$body"
+          else
+            gh api --silent -X POST "$repo/issues/$PR/comments" -f body="$body"
+          fi
 
   sync-vendor:
     needs: test

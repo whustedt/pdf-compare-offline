@@ -125,6 +125,12 @@ Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Prog
 
 Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauerte der Vergleich 7,15 Sekunden, parallel 4,47 Sekunden. Die erfassten Ergebnisse waren identisch. Die Laufzeit hängt von Hardware, Browser und Seiteninhalt ab.
 
+## Pull Requests testen
+
+Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Bei neuen erfolgreichen Testläufen wird der Link im Kommentar aktualisiert. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
+
+Auch bei Forks und Dependabot liegt das ZIP unter **Checks → test → Summary → Artifacts**. Dort erscheint aus Berechtigungsgründen kein automatischer PR-Kommentar. Die Testpakete bleiben 14 Tage verfügbar.
+
 ## GitHub Actions und Releases
 
 1. Unter **Actions → Release → Run workflow** den Branch `main` wählen.
@@ -134,7 +140,7 @@ Der Workflow aktualisiert `VERSION`, README und Changelog. Als Release-Text dien
 
 Nach erfolgreichen Paket- und Browsertests schreibt der Workflow den Versionscommit auf `main` und setzt gleichzeitig den Tag. Anschließend veröffentlicht er das geprüfte ZIP mit SHA-256-Prüfsumme. Dafür benötigt GitHub Actions Schreibzugriff auf `main` und Tags. Falls sich `main` während der Tests geändert hat, den Workflow vom neuen Stand aus starten.
 
-Pull Requests und Pushes auf `main` führen nur die Tests aus. Manuell gepushte Versions-Tags lösen weiterhin eine Veröffentlichung aus, wenn die Version im getaggten Commit bereits zum Tag passt.
+Pull Requests und Pushes auf `main` veröffentlichen kein Release. Manuell gepushte Versions-Tags lösen weiterhin eine Veröffentlichung aus, wenn die Version im getaggten Commit bereits zum Tag passt.
 
 Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befehle.
 
