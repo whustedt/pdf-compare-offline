@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- „Ignorieren“ öffnet in der Detailsicht direkt die nächste offene Fundstelle. Die letzte ignorierte Stelle bleibt zum Wiederherstellen sichtbar.
+- Obere und untere Randbereiche sowie die Automatik lassen sich für PDF A und PDF B unabhängig einstellen.
+
 ## PDF Compare Offline 1.0.0
 
 Erste öffentliche Version für den lokalen Vergleich zweier PDF-Dokumente im Browser.

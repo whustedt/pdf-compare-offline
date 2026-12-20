@@ -93,34 +93,14 @@ Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauer
 
 ## GitHub Actions und Releases
 
-Der Workflow [Test and release](.github/workflows/ci-release.yml) verwendet einen Linux-Runner mit Python 3.12 und Chromium. Für die Einrichtung den gesamten Inhalt des entpackten Projektordners einschließlich `.github/workflows/ci-release.yml` ins Repository übernehmen. Unter macOS zeigt der Finder versteckte Dateien mit **⌘ + Umschalt + .** an.
+1. Unter **Actions → Release → Run workflow** den Branch `main` wählen.
+2. Die gewünschte höhere Version im Format `X.Y.Z` ohne `v` eintragen und starten.
 
-| Auslöser | Ergebnis nach erfolgreichen Prüfungen |
-| --- | --- |
-| Pull Request, Push auf `main` oder manueller Start unter **Actions → Test and release → Run workflow** | Testpaket als Workflow-Artefakt für sieben Tage |
-| Push eines passenden Versions-Tags wie `v1.0.0` | Zusätzlich ein veröffentlichtes GitHub-Release mit ZIP und SHA-256-Prüfsumme |
+Der Workflow aktualisiert `VERSION`, README und Changelog. Als Release-Text dient der optionale Abschnitt `## Unveröffentlicht` über der letzten Version in `CHANGELOG.md`. Fehlt er, verwendet der Workflow die Commit-Titel seit dem letzten Versions-Tag ohne Merge-Commits.
 
-Der Workflow prüft die Versionsangaben, das ZIP und die darin enthaltene HTML-Datei. Der Browsertest deckt umgebrochenen Text, einen eingefügten Absatz, die Detailansicht, den Export und den Vergleich zwischen serieller und paralleler OCR ab. Für den Paralleltest simuliert der Browser in CI die erforderliche Prozessor- und Speicherausstattung. Die OCR läuft tatsächlich mit zwei Workern.
+Nach erfolgreichen Paket- und Browsertests schreibt der Workflow den Versionscommit auf `main` und setzt gleichzeitig den Tag. Anschließend veröffentlicht er das geprüfte ZIP mit SHA-256-Prüfsumme. Dafür benötigt GitHub Actions Schreibzugriff auf `main` und Tags. Falls sich `main` während der Tests geändert hat, den Workflow vom neuen Stand aus starten.
 
-Der Testjob hat nur Leserechte am Repository. Erst der Release-Job erhält `contents: write`. Er lädt das geprüfte Artefakt aus demselben Lauf, prüft die Prüfsumme und übergibt das ZIP unverändert an die GitHub CLI. Das integrierte GitHub-Token genügt, wenn die Repository- und Organisationsrichtlinien diese Berechtigung zulassen. Der Workflow benötigt keinen persönlichen Zugriffstoken.
-
-### Erstes Release veröffentlichen
-
-1. Den Quellcode auf `main` pushen. Prüfen, ob **Test and release** unter **Actions** erfolgreich durchläuft.
-2. Im lokalen Repository auf dem gewünschten, bereits gepushten Commit die folgenden Befehle ausführen. Der zweite Befehl startet die Veröffentlichung.
-
-```sh
-git tag -a v1.0.0 -m "PDF Compare Offline 1.0.0"
-git push origin v1.0.0
-```
-
-Der Workflow erstellt das Release zum vorhandenen Tag. Das ZIP muss nicht manuell hochgeladen werden. Wenn der Tag oder das Release bereits existiert, für die nächste Veröffentlichung eine neue Version verwenden. Wer Tags anlegen darf, kann Veröffentlichungen auslösen. Bei mehreren Mitwirkenden empfiehlt sich eine Tag-Regel für `v*`.
-
-### Weitere Versionen
-
-- In `VERSION` die neue Versionsnummer ohne `v` eintragen, beispielsweise `1.0.1`.
-- Titel und Dateinamen im README anpassen. In `CHANGELOG.md` einen Abschnitt mit der Überschrift `## PDF Compare Offline 1.0.1` ergänzen. Nur dieser Abschnitt wird als Release-Text übernommen.
-- Änderungen committen und auf `main` pushen. Nach erfolgreicher Prüfung den passenden Tag erstellen und pushen.
+Pull Requests und Pushes auf `main` führen nur die Tests aus. Manuell gepushte Versions-Tags lösen weiterhin eine Veröffentlichung aus, wenn die Version im getaggten Commit bereits zum Tag passt.
 
 Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befehle.
 
