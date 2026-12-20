@@ -17,6 +17,6 @@ updates:
     schedule: {interval: weekly}
     groups:
       offline:
-        patterns: ["diff", "pdfjs-dist", "tesseract.js*", "@tesseract.js-data/*"]
+        patterns: ["diff", "js-sha256", "pdfjs-dist", "tesseract.js*", "@tesseract.js-data/*"]
       tooling:
         patterns: ["*"]

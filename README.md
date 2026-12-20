@@ -11,7 +11,11 @@ Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei 
 3. Das Original auf **A** und die neue Fassung auf **B** ziehen. Der Vergleich startet automatisch.
 4. Eine Seitenangabe im Ergebnis anklicken. Die zugehörigen Originalseiten öffnen sich gemeinsam, auch wenn sie unterschiedliche Seitenzahlen haben.
 
-Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. Die Browserprüfungen liefen in Chromium unter Linux. Für Safari und macOS liegen keine eigenen Testergebnisse vor.
+Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. Der Test für Daten-URLs läuft in Chromium und WebKit unter Linux. Das ersetzt keinen Test auf einem iPhone.
+
+### Start über iOS-Kurzbefehle
+
+Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/html;charset=utf-8;base64,` voranstellen und diese URL in Safari öffnen. Die PDFs erst in der Anwendung auswählen. Für die Projektkennungen steht eine lokale SHA-256-Bibliothek bereit, wenn Safari in diesem Kontext kein Web Crypto anbietet. PDF.js verwendet die kompatible Browserfassung mit ergänzten JavaScript-Funktionen. Bei großen PDFs können Speichergrenzen von iOS die Verarbeitung einschränken.
 
 ## Textquelle auswählen
 
@@ -146,6 +150,7 @@ Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Ver�
 - [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 für PDF-Seiten und Text
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 und [Tesseract.js Core](https://github.com/naptha/tesseract.js-core) 7.0.0 für die OCR
 - [Deutsche Sprachdaten](https://github.com/naptha/tessdata) aus `@tesseract.js-data/deu` 1.0.0, Variante `4.0.0_best_int`
+- [js-sha256](https://github.com/emn178/js-sha256) 0.11.1 für Projektdateien ohne Web Crypto
 - [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 für den Wortvergleich
 
 Die Lizenzhinweise der Drittkomponenten stehen in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) und in der Hilfe der Anwendung. Eine Projektlizenz kann im Stammverzeichnis als `LICENSE` hinterlegt werden. Beim nächsten Aufruf von `python3 build.py` wird sie zusätzlich in die HTML-Datei eingebettet. Die Lizenztexte für die Drittkomponenten bleiben separat erhalten.
