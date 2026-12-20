@@ -177,7 +177,7 @@ PDF.js 6.5.438
 
    END OF TERMS AND CONDITIONS
 
-Tesseract.js 6.0.1 / Tesseract.js-core 6.0.0 / tessdata deu 4.0.0_best_int (Apache 2.0)
+Tesseract.js 7.0.0 / Tesseract.js-core 7.0.0 / tessdata deu 4.0.0_best_int (Apache 2.0)
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -396,7 +396,7 @@ Tesseract.js 6.0.1 / Tesseract.js-core 6.0.0 / tessdata deu 4.0.0_best_int (Apac
 
 /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/facebook/regenerator/blob/main/LICENSE */
 
-jsdiff 8.0.4
+jsdiff 9.0.0
 BSD 3-Clause License
 
 Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>

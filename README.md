@@ -144,8 +144,8 @@ Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Ver�
 ## Komponenten
 
 - [PDF.js](https://github.com/mozilla/pdf.js) 6.5.438 f체r PDF-Seiten und Text
-- [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 und [Tesseract.js Core](https://github.com/naptha/tesseract.js-core) 6.0.0 f체r die OCR
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 und [Tesseract.js Core](https://github.com/naptha/tesseract.js-core) 7.0.0 f체r die OCR
 - [Deutsche Sprachdaten](https://github.com/naptha/tessdata) aus `@tesseract.js-data/deu` 1.0.0, Variante `4.0.0_best_int`
-- [jsdiff](https://github.com/kpdecker/jsdiff) 8.0.4 f체r den Wortvergleich
+- [jsdiff](https://github.com/kpdecker/jsdiff) 9.0.0 f체r den Wortvergleich
 
 Die Lizenzhinweise der Drittkomponenten stehen in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) und in der Hilfe der Anwendung. Eine Projektlizenz kann im Stammverzeichnis als `LICENSE` hinterlegt werden. Beim n채chsten Aufruf von `python3 build.py` wird sie zus채tzlich in die HTML-Datei eingebettet. Die Lizenztexte f체r die Drittkomponenten bleiben separat erhalten.
