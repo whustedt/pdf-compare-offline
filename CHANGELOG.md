@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 1.2.1
 
 - PDFs lassen sich auch bei einem Start per Base64-Daten-URL ohne Web Crypto öffnen. Die SHA-256-Dateikennungen gespeicherter Projekte bleiben kompatibel.
 - Tesseract.js und OCR-Kern auf 7.0.0 sowie jsdiff auf 9.0.0 aktualisiert.
