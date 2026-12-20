@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
+      screenshots_url: ${{ steps.screenshots.outputs.artifact-url }}
       preview_url: ${{ steps.preview.outputs.artifact-url }}
       vendor_changed: ${{ steps.snapshot.outputs.changed }}
     steps:
@@ -75,6 +76,17 @@ jobs:
         env:
           CHECK_PARALLEL: '1'
         run: python tests/check.py
+      - name: Check review workflow, offline operation and resource budgets
+        run: python tests/review.py
+      - name: Upload screenshots and measurements
+        if: github.event_name == 'pull_request'
+        id: screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Screenshots-PR-${{ github.event.number }}-${{ github.run_attempt }}
+          path: dist/review/
+          if-no-files-found: error
+          retention-days: 14
       - name: Save tested version changes
         if: github.event_name == 'workflow_dispatch'
         run: git diff HEAD -- VERSION README.md CHANGELOG.md > dist/version.patch
@@ -124,6 +136,7 @@ jobs:
           PR: ${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           URL: ${{ needs.test.outputs.preview_url }}
+          SCREENS: ${{ needs.test.outputs.screenshots_url }}
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
@@ -133,6 +146,8 @@ jobs:
           marker='<!-- pdf-compare-preview -->'
           body="$marker
           **[Getestete HTML-Datei als ZIP herunterladen]($URL)** · Stand \`${HEAD_SHA:0:7}\`
+
+          [Screenshots und Messwerte herunterladen]($SCREENS)
 
           Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Der Download ist ab dem Testlauf 14 Tage verfügbar."
           comment=$(gh api --paginate "$repo/issues/$PR/comments" --jq \

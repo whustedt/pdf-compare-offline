@@ -3,14 +3,11 @@ const ratings = new Map(),
   fileIds = ['', ''],
   historyStack = [];
 const statuses = ['Offen', 'Akzeptiert', 'Relevant', 'Unsicher', 'Ignoriert'];
-add($('statusFilter'), 'option', 'Alle Bewertungen').value = '';
-for (const status of statuses) {
-  for (const id of ['rating', 'statusFilter']) add($(id), 'option', status);
-}
 const state = (g) =>
   ignored.has(g.key) ? 'Ignoriert' : ratings.get(g.key) || 'Offen';
 const isOpen = (g) => state(g) === 'Offen';
 function matchesKind(g) {
+  if (!reviewMatches(g)) return false;
   const value = $('kind').value;
   return !value || (value === 'Zahlen' ? g.number : item(g).type === value);
 }
@@ -41,17 +38,12 @@ function updateOverview() {
     count++;
   });
   start.textContent = count + ' Fundstellen';
-  for (const id of ['undo', 'undoDetail'])
-    $(id).disabled = !historyStack.length;
+  historyButtons();
 }
-$('kind').onchange = $('statusFilter').onchange = () => {
-  while (shown < changes.length && !changes.slice(0, shown).some(visibleGroup))
-    more();
-  refresh();
-};
+$('kind').onchange = $('statusFilter').onchange = filterReview;
 function go(i) {
   if (!changes[i]) return;
-  while (shown <= i) more();
+  if (shown <= i) more(i + 1);
   openSource(item(changes[i]).sides, i + 1);
 }
 $('overview').onchange = () => {
@@ -60,6 +52,8 @@ $('overview').onchange = () => {
 };
 function snapshot() {
   return {
+    categories: [...custom],
+    stars: [...stars],
     ignored: [...ignored],
     ratings: [...ratings],
     notes: [...notes],
@@ -67,13 +61,19 @@ function snapshot() {
   };
 }
 function remember() {
+  redoStack.length = 0;
   historyStack.push(snapshot());
+  historyButtons();
+  scheduleBackup();
   if (historyStack.length > 50) historyStack.shift();
 }
 function restoreState(data) {
+  categoriesFrom(data.categories ?? []);
   ignored.clear();
   ratings.clear();
   notes.clear();
+  stars.clear();
+  (data.stars || []).forEach((key) => stars.add(key));
   data.ignored.forEach((key) => ignored.add(key));
   data.ratings.forEach(([key, value]) => ratings.set(key, value));
   data.notes.forEach(([key, value]) => notes.set(key, value));
@@ -83,22 +83,14 @@ function restoreState(data) {
   if (source.open) go(selectedIndex);
 }
 function undo() {
-  const saved = historyStack.pop();
-  if (saved) {
-    saved.notes = [...notes];
-    restoreState(saved);
-  }
+  stepHistory(historyStack, redoStack);
 }
 $('undo').onclick = $('undoDetail').onclick = undo;
 $('rating').onchange = () => {
   remember();
   const g = changes[selectedIndex],
     value = $('rating').value;
-  if (value === 'Ignoriert') ignored.add(g.key);
-  else {
-    ignored.delete(g.key);
-    ratings.set(g.key, value);
-  }
+  setRating(g, value);
   refresh();
   syncReview();
   panels.forEach(paintPanel);
@@ -109,14 +101,18 @@ function commitComment() {
   if (!g) return;
   const value = $('comment').value;
   if (value === (notes.get(g.key) || '')) return;
+  remember();
   if (value) notes.set(g.key, value);
   else notes.delete(g.key);
   const card = cards.children[g.index];
   if (card?.group === g) updateMeta(card);
+  if ($('search').value) filterReview();
 }
 $('comment').onblur = commitComment;
 document.addEventListener('keydown', (e) => {
   if (
+    $('transfer').open ||
+    document.body.classList.contains('printing') ||
     busy ||
     bounds.open ||
     $('comparison').open ||
@@ -127,9 +123,10 @@ document.addEventListener('keydown', (e) => {
   )
     return;
   if (e.ctrlKey || e.metaKey) {
-    if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    if (e.key.toLowerCase() === 'z') {
       e.preventDefault();
-      undo();
+      if (e.shiftKey) $('redo').click();
+      else undo();
     }
     return;
   }
@@ -153,7 +150,12 @@ function clearProject() {
   ignored.clear();
   ratings.clear();
   notes.clear();
-  historyStack.length = 0;
+  historyStack.length = redoStack.length = 0;
+  stars.clear();
+  categoriesFrom([]);
+  $('stars').checked = false;
+  $('search').value = $('risk').value = '';
+  $('autosave').checked = false;
   $('statusFilter').value = $('kind').value = '';
 }
 async function fingerprint(file) {
@@ -186,19 +188,32 @@ const flags = [
   'syncScroll',
   'allMarks',
 ];
+function projectData() {
+  return {
+    format: 1,
+    fileIds,
+    margins,
+    method: $('method').value,
+    flags: flags.map((id) => $(id).checked),
+    forced: forced.map((set) => [...set]),
+    ...snapshot(),
+    matches: changes
+      .filter(
+        (g) => state(g) !== 'Offen' || notes.has(g.key) || stars.has(g.key),
+      )
+      .map((g) => ({
+        key: g.key,
+        signature: g.signature,
+        context: g.context,
+        number: g.index + 1,
+      })),
+  };
+}
 $('projectSave').onclick = () => {
   if (!max) return alert('Bitte beide PDFs öffnen.');
   download(
     'Vergleich.pdfcompare.json',
-    JSON.stringify({
-      format: 1,
-      fileIds,
-      margins,
-      method: $('method').value,
-      flags: flags.map((id) => $(id).checked),
-      forced: forced.map((set) => [...set]),
-      ...snapshot(),
-    }),
+    JSON.stringify(projectData()),
     'application/json',
   );
 };
@@ -210,6 +225,9 @@ $('projectFile').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   e.target.value = '';
+  await loadProject(file);
+};
+async function loadProject(file) {
   const ids = fileIds.slice();
   try {
     const d = JSON.parse(await file.text());
@@ -246,11 +264,20 @@ $('projectFile').onchange = async (e) => {
       !d.flags.every((v) => typeof v === 'boolean') ||
       !Array.isArray(d.ignored) ||
       !d.ignored.every((v) => typeof v === 'string') ||
-      !entries(d.ratings, (v) => statuses.slice(0, 4).includes(v)) ||
+      !validCategories(d.categories ?? []) ||
+      (d.stars !== undefined &&
+        (!Array.isArray(d.stars) ||
+          !d.stars.every((k) => typeof k === 'string'))) ||
+      !entries(
+        d.ratings,
+        (v) => statuses.slice(0, 4).includes(v) || new Map(d.categories).has(v),
+      ) ||
       !entries(d.notes, (v) => typeof v === 'string' && v.length <= 2000)
     )
       throw Error();
+    flushBackup();
     clearProject();
+    categoriesFrom(d.categories ?? []);
     margins = d.margins;
     updateMarginLabel();
     $('method').value = d.method;
@@ -271,22 +298,14 @@ $('projectFile').onchange = async (e) => {
       );
   } catch {
     alert(
-      'Projekt ungültig oder andere PDFs. Bitte Originaldateien in gleicher Reihenfolge öffnen.',
+      'Prüfstand ungültig oder andere PDFs. Bitte Originaldateien in gleicher Reihenfolge öffnen.',
     );
   }
-};
+}
 $('report').onclick = () => {
   const body = document.createElement('main');
-  add(body, 'h1', 'APP_DISPLAY_NAME · Prüfbericht');
-  add(body, 'p', names.join(' ↔ '));
-  add(body, 'p', summary.textContent);
-  add(body, 'p', detail.textContent);
-  add(
-    body,
-    'p',
-    $('edges').checked ? $('edgeLabel').textContent : 'Ohne Randfilter',
-  );
-  for (const g of changes) {
+  reportHeader(body, reportGroups());
+  for (const g of reportGroups()) {
     const { type, sides } = item(g);
     add(
       body,

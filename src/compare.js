@@ -1,12 +1,15 @@
 async function extract(doc, k) {
   const all = [];
+  const widths = new Map();
+  const metrics = document.createElement('canvas').getContext('2d');
   for (let n = 1; n <= doc.numPages; n++) {
     say('Lese ' + k + ' · Seite ' + n + ' von ' + doc.numPages);
     const p = await doc.getPage(n),
       v = p.getViewport({ scale: 1 }),
       lines = [];
     let line = null;
-    for (const it of (await p.getTextContent()).items) {
+    const content = await p.getTextContent();
+    for (const it of content.items) {
       if (typeof it.str !== 'string') continue;
       const [x, y] = v.convertToViewportPoint(it.transform[4], it.transform[5]),
         h = Math.max(1, it.height);
@@ -17,28 +20,84 @@ async function extract(doc, k) {
           pos: (y - h * 0.34) / v.height,
           ht: h / v.height,
           text: '',
+          runs: [],
           page: n,
           edge:
             y < v.height * 0.105 ? 'top' : y > v.height * 0.9 ? 'bottom' : '',
         };
         lines.push(line);
       } else if (x - line.right > h * 0.17) line.text += ' ';
-      line.text += it.str;
+      const str = it.str.normalize('NFKC').replace(/[\u00ad\u200b]/g, '');
+      if (
+        str.trim() &&
+        it.width > 0 &&
+        it.dir === 'ltr' &&
+        !v.rotation &&
+        Math.abs(it.transform[1]) < 0.01
+      ) {
+        metrics.font =
+          '100px ' + (content.styles[it.fontName]?.fontFamily || 'sans-serif');
+        const advances = [0];
+        let font = widths.get(metrics.font);
+        if (!font) {
+          font = new Map();
+          widths.set(metrics.font, font);
+        }
+        for (const letter of str) {
+          if (!font.has(letter))
+            font.set(letter, metrics.measureText(letter).width);
+          if (letter.length === 2) advances.push(advances.at(-1));
+          advances.push(advances.at(-1) + font.get(letter));
+        }
+        if (advances.at(-1) > 0)
+          line.runs.push({
+            start: line.text.length,
+            x: x / v.width,
+            width: it.width / v.width,
+            advances,
+          });
+      }
+      line.text += str;
       line.right = x + it.width;
       line.short = line.right / v.width < 0.7;
       if (it.hasEOL) line = null;
     }
-    for (const l of lines)
-      l.text = l.text
-        .normalize('NFKC')
-        .replace(/[\u00ad\u200b]/g, '')
-        .trim();
+    for (const l of lines) {
+      const offset = l.text.length - l.text.trimStart().length;
+      l.text = l.text.trim();
+      for (const run of l.runs) run.start -= offset;
+    }
     const pageLines = lines.filter((l) => l.text);
     pageLines.ratio = v.width / v.height;
     all.push(pageLines);
     p.cleanup();
   }
   return all;
+}
+// PDF.js provides run widths, OCR supplies measured word rectangles.
+function wordBox(line, match) {
+  if (line.boxes)
+    return line.boxes.find(
+      (b) => match.index >= b.start && match.index < b.end,
+    );
+  const end = match.index + match[0].length;
+  const pieces = [];
+  for (const run of line.runs || []) {
+    const { start, x, width, advances } = run;
+    if (start >= end) break;
+    if (start + advances.length - 1 <= match.index) continue;
+    const point = (i) =>
+      x +
+      (width *
+        advances[Math.max(0, Math.min(i - start, advances.length - 1))]) /
+        advances.at(-1);
+    pieces.push([point(match.index), point(end)]);
+  }
+  if (!pieces.length) return;
+  const x = pieces[0][0],
+    w = pieces.at(-1)[1] - x;
+  if (w > 0 && x >= 0 && x + w <= 1.001)
+    return { x, w, y: line.pos - line.ht * 0.55, h: line.ht * 1.1 };
 }
 function tokenize(pages, documentIndex) {
   const limits = margins[documentIndex];
@@ -107,12 +166,13 @@ function tokenize(pages, documentIndex) {
           word.end = l.page;
           word.lastPos = l.pos;
           word.lastHt = l.ht;
+          word.lastBox = wordBox(l, m);
         } else
           tokens.push({
             s,
             offset: m.index,
             row: l,
-            box: l.boxes?.find((b) => m.index >= b.start && m.index < b.end),
+            box: wordBox(l, m),
             para,
             pos: l.pos,
             ht: l.ht,
@@ -297,7 +357,9 @@ function describe(t, group, k) {
   const a = before ? t[start - 1] : t[start],
     p = before ? a.end : a.p,
     end = edits.length ? t[edits.at(-1)[k + 1] - 1].end : p;
+  const box = before ? (a.lastBox ?? a.box) : a.box;
   const anchor = {
+    x: box ? box.x + box.w / 2 : 0.5,
     p,
     pos: before ? (a.lastPos ?? a.pos) : a.pos,
     ht: before ? (a.lastHt ?? a.ht) : a.ht,

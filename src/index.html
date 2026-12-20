@@ -493,71 +493,193 @@
     <div id="bar">
       <button id="content" class="active">Inhalt</button>
       <button id="visual">Seitenbild</button>
-      <label>
-        Textquelle
-        <select id="method">
-          <option value="ocr">Bild lesen (OCR · Deutsch)</option>
-          <option value="auto">Automatisch</option>
-          <option value="pdf">PDF-Text</option>
-        </select>
-      </label>
-      <label
-        title="Zwei OCR-Worker bei ausreichenden Ressourcen. Gilt ab dem nächsten Einlesen."
+      <button
+        hidden
+        id="saveMenu"
+        aria-expanded="false"
+        aria-controls="savePanel"
       >
-        <input type="checkbox" id="parallel" checked />
-        Parallele OCR
-      </label>
-      <label>
-        <input id="edges" type="checkbox" checked />
-        <span id="edgeLabel">Rand automatisch filtern</span>
-      </label>
-      <button id="edit">Rand einstellen</button>
-      <label>
-        <input type="checkbox" checked id="join" />
-        Silbentrennung glätten
-      </label>
-      <label>
-        <input id="group" type="checkbox" checked />
-        Nach Absatz gruppieren
-      </label>
-      <div class="row">
-        <button id="projectSave">Projekt sichern</button>
-        <button id="projectLoad">Projekt laden</button
-        ><input hidden type="file" id="projectFile" accept=".json" />
-        <button id="export" disabled>Textbericht sichern</button>
-      </div>
+        Speichern &amp; laden</button
+      ><button id="options" aria-expanded="false" aria-controls="settings">
+        Einstellungen
+      </button>
     </div>
+    <div id="settings" hidden>
+      <div class="row">
+        <label>
+          Textquelle
+          <select id="method">
+            <option value="ocr">Bild lesen (OCR · Deutsch)</option>
+            <option value="auto">Automatisch</option>
+            <option value="pdf">PDF-Text</option>
+          </select>
+        </label>
+        <label
+          title="Zwei OCR-Worker bei ausreichenden Ressourcen. Gilt ab dem nächsten Einlesen."
+        >
+          <input type="checkbox" id="parallel" checked />
+          Parallele OCR
+        </label>
+        <label>
+          <input id="edges" type="checkbox" checked />
+          <span id="edgeLabel">Rand automatisch filtern</span>
+        </label>
+        <button id="edit">Rand einstellen</button>
+        <label>
+          <input type="checkbox" checked id="join" />
+          Silbentrennung glätten
+        </label>
+        <label>
+          <input id="group" type="checkbox" checked />
+          Nach Absatz gruppieren
+        </label>
+      </div>
+      <div class="row">
+        <button id="theme" aria-pressed="false">Dunkelmodus</button>
+      </div>
+      <details id="presets">
+        <summary>Einstellungen wiederverwenden</summary>
+        <div class="row">
+          <label
+            >Vorlage
+            <select id="profiles"></select
+          ></label>
+          <button id="applyProfile">Anwenden</button
+          ><button id="saveProfile">Als Vorlage merken</button>
+          <button id="deleteProfile">Vorlage löschen</button>
+        </div>
+      </details>
+      <details id="customize">
+        <summary>Eigene Bewertung hinzufügen</summary>
+        <div class="row">
+          <label
+            >Kategorie
+            <input
+              id="categoryName"
+              maxlength="28"
+              placeholder="z. B. Rückfrage"
+          /></label>
+          <input
+            aria-label="Farbe"
+            type="color"
+            id="categoryColor"
+            value="#7437bd"
+          /><button id="addCategory">Hinzufügen</button>
+        </div>
+      </details>
+    </div>
+    <div id="savePanel" hidden>
+      <div class="row">
+        <button id="projectSave">Prüfstand speichern</button>
+        <button id="projectLoad">Prüfstand laden</button>
+        <input hidden type="file" id="projectFile" accept=".json" />
+        <small
+          >Zum Weiterarbeiten dieselben PDFs öffnen und die gespeicherte Datei
+          laden.</small
+        >
+      </div>
+      <div class="row" id="reports">
+        <button id="printReport">PDF / Drucken</button>
+        <button id="report">Bericht als HTML</button>
+        <label
+          ><input type="checkbox" id="onlyRelevant" />Nur „Relevant“ im PDF- und
+          HTML-Bericht</label
+        >
+        <button id="export" disabled>Text ohne ignorierte Stellen</button>
+      </div>
+      <details id="localBackup">
+        <summary>Auf diesem Gerät automatisch sichern</summary>
+        <div class="row">
+          <label
+            ><input id="autosave" type="checkbox" />Automatisch lokal
+            sichern</label
+          >
+          <button id="recover">Sicherung laden</button
+          ><button id="forget">Sicherung löschen</button>
+          <small id="backupStatus" role="status"></small>
+        </div>
+        <small
+          >Lokale Sicherungen enthalten Textstellen und Kommentare im Klartext.
+          Nur auf eigenen Geräten aktivieren. Bei privaten Fenstern und
+          Daten-URLs bitte „Prüfstand speichern“ verwenden.</small
+        >
+      </details>
+      <details id="priorVersion">
+        <summary>Bewertungen auf eine neue Fassung übertragen</summary>
+        <div class="row">
+          <button id="migrate">Früheren Prüfstand wählen</button
+          ><input id="previous" type="file" accept=".json" hidden />
+          <small
+            >Gleiches PDF A und neue Fassung als PDF B öffnen, dann den früheren
+            Prüfstand wählen.</small
+          >
+        </div>
+      </details>
+    </div>
+    <dialog id="transfer">
+      <h2>Bewertungen übernehmen</h2>
+      <p id="transferInfo"></p>
+      <div id="candidates"></div>
+      <div class="row">
+        <button id="acceptTransfer" class="active">Auswahl übernehmen</button
+        ><button id="cancelTransfer">Abbrechen</button>
+      </div>
+    </dialog>
     <section id="results">
       <button id="cancel" hidden style="float: right">Stoppen</button>
       <div id="summary" role="status">
         Zwei PDFs auswählen oder oben ablegen
       </div>
       <small id="detail">
-        Der Textvergleich folgt dem Wortlaut über Seitenumbrüche hinweg. Die
-        deutsche Texterkennung liest beide Seitenbilder direkt auf deinem Gerät.
+        Der Vergleich startet automatisch und bleibt auf deinem Gerät.
       </small>
       <div id="audit"></div>
       <button hidden id="resume">OCR fortsetzen</button>
       <div class="row" id="manage" hidden>
-        <label>
-          <input id="showIgnored" type="checkbox" />
-          <span id="showCount"></span>
-        </label>
-        <select id="kind" aria-label="Änderungsart">
-          <option value="">Alle Arten</option>
-          <option>Geändert</option>
-          <option>Eingefügt</option>
-          <option>Entfernt</option>
-          <option>Verschoben</option>
-          <option>Zahlen</option>
-        </select>
-        <select id="statusFilter" aria-label="Bewertung"></select>
-        <select id="overview" aria-label="Fundstellen"></select>
-        <button id="undo">Rückgängig</button>
-        <button id="resultView" class="active">Ergebnis nebeneinander</button>
-        <button id="report">Prüfbericht (HTML)</button>
-        <button id="restore">Alle wiederherstellen</button>
-        <small>Ignorierte Blöcke entfallen im Textbericht.</small>
+        <div class="row" id="reviewBar">
+          <progress id="progress"></progress><strong id="done"></strong>
+        </div>
+        <button id="resultView" class="active">Seiten vergleichen</button>
+        <button id="filters" aria-expanded="false" aria-controls="filterPanel">
+          Filtern &amp; suchen
+        </button>
+        <button id="undo">Rückgängig</button
+        ><button id="redo">Wiederholen</button>
+        <div class="row" hidden id="filterPanel">
+          <input
+            type="search"
+            id="search"
+            placeholder="Text oder Kommentar"
+            aria-label="Text oder Kommentar"
+          />
+          <label><input type="checkbox" id="stars" />Lesezeichen</label>
+          <select id="risk" aria-label="Prüfhinweis">
+            <option value="">Alle Hinweise</option>
+            <option>Mit Hinweis</option>
+            <option>Betrag</option>
+            <option>Frist</option>
+            <option>Datum</option>
+            <option>Prozent</option>
+            <option>Negation</option>
+            <option>Verpflichtung</option>
+          </select>
+
+          <label>
+            <input id="showIgnored" type="checkbox" />
+            <span id="showCount"></span>
+          </label>
+          <select id="kind" aria-label="Änderungsart">
+            <option value="">Alle Arten</option>
+            <option>Geändert</option>
+            <option>Eingefügt</option>
+            <option>Entfernt</option>
+            <option>Verschoben</option>
+            <option>Zahlen</option>
+          </select>
+          <select id="statusFilter" aria-label="Bewertung"></select>
+          <select id="overview" aria-label="Fundstellen"></select>
+          <button id="restore">Alle wiederherstellen</button>
+        </div>
       </div>
       <div id="cards"></div>
       <button hidden id="more">Weitere anzeigen</button>
@@ -885,9 +1007,19 @@
       }
 
       #detailTools {
-        display: contents;
+        display: flex;
+        order: 1;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding-top: 6px;
+        border-top: 1px solid #ccd4df;
       }
-      #toggleTools,
+      #toggleTools[aria-expanded='false'] + #detailTools {
+        display: none;
+      }
+
       #toggleList,
       #hitPosition,
       .compact {
@@ -1029,9 +1161,6 @@
           max-height: 50dvh;
           overflow: auto;
         }
-        #toggleTools[aria-expanded='false'] + #detailTools {
-          display: none;
-        }
         #panes {
           padding: 3px;
           gap: 4px;
@@ -1041,6 +1170,328 @@
         #resultGrid {
           grid-template-columns: minmax(0, 1fr);
           grid-template-rows: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+    <style>
+      html.viewerOpen {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      html.viewerOpen body {
+        position: fixed;
+        top: var(--saved-top);
+        left: 0;
+        right: 0;
+        overflow: hidden;
+      }
+      #source,
+      #comparison,
+      #sourceHead,
+      #detailTools,
+      #comparisonBar {
+        overscroll-behavior: contain;
+      }
+      #options {
+        margin-left: auto;
+      }
+      button[aria-expanded='true'] {
+        border-color: #435bcc;
+        color: #264cac;
+        background: #ebf0ff;
+      }
+      #settings,
+      #savePanel,
+      #filterPanel {
+        background: white;
+      }
+      #filterPanel {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #bac8de;
+        border-radius: 10px;
+      }
+      #settings details,
+      #savePanel details {
+        border-top: 1px solid #ccd4df;
+        padding: 12px 0;
+      }
+      #savePanel,
+      #settings {
+        margin: 0 0 16px;
+        border: 1px solid #bac8de;
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      #savePanel summary,
+      #settings summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #savePanel .row,
+      #settings .row {
+        margin: 12px 0;
+      }
+      #settings input:not([type='checkbox']),
+      #search {
+        border: 1px solid #bac8de;
+        border-radius: 8px;
+        padding: 7px;
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+      }
+      #settings input[type='color'] {
+        height: 38px;
+        padding: 2px;
+      }
+      #reviewBar {
+        width: 100%;
+        gap: 12px;
+      }
+      #reviewBar progress {
+        accent-color: #078363;
+        max-width: 30%;
+      }
+      #transfer {
+        width: min(720px, 94vw);
+        max-width: 94vw;
+      }
+      #candidates {
+        max-height: 58vh;
+        overflow: auto;
+      }
+      #candidates label {
+        display: block;
+        border-top: 1px solid #cbd4e4;
+        padding: 12px;
+        overflow-wrap: anywhere;
+      }
+      #candidates small {
+        display: block;
+      }
+      #hint {
+        background: #fff0c2;
+        color: #593e09;
+        padding: 3px 12px;
+      }
+      #bookmark[aria-pressed='true'] {
+        background: #ffe5a0;
+        color: #422e00;
+      }
+      #sourceHead #detailTools {
+        min-width: 0;
+      }
+      #detailTools select {
+        max-width: 100%;
+      }
+      #source #sourceHead,
+      #comparisonBar {
+        max-height: 52vh;
+        overflow: auto;
+      }
+      #detailTools label {
+        min-width: 0;
+      }
+      #sourceHead #rating {
+        max-width: 180px;
+      }
+      #panes,
+      .book {
+        touch-action: pan-x pan-y;
+      }
+      #comparisonBar #categories {
+        min-width: 0;
+      }
+      #categories button {
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+      #hitPosition {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      #sourceHead #comment {
+        border: 1px solid #aebad0;
+        border-radius: 8px;
+      }
+      @media (max-width: 960px) {
+        #sourceHead #rating {
+          max-width: 125px;
+          width: 100%;
+        }
+        #source #sourceHead {
+          grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+        }
+        #sourceHead #ignoreDetail {
+          overflow-wrap: anywhere;
+          white-space: normal;
+        }
+        #sourceHead #detailTools {
+          max-height: calc(52vh - 105px);
+        }
+        #comparison.showList #comparisonBar {
+          max-height: 55dvh;
+        }
+      }
+      html.dark {
+        color-scheme: dark;
+        background: #101721;
+      }
+      html.dark
+        :is(
+          body,
+          header,
+          nav,
+          dialog,
+          article,
+          button,
+          select,
+          input,
+          details,
+          .side,
+          #sourceHead,
+          .sheetBar,
+          #resultGrid section,
+          #resultGrid aside,
+          #hitList button,
+          #summary,
+          #audit,
+          #manage,
+          #bar,
+          .cardHead,
+          #results,
+          #graphic,
+          #source
+        ) {
+        background-color: #192434;
+        color: #ebf1fa;
+        border-color: #475a72;
+      }
+      html.dark :is(small, footer, .meta, #detail, label, .side p, h1, h2, h3) {
+        color: #c4d2e6;
+      }
+      html.dark :is(.book, .paperView, #panes) {
+        background: #101721;
+      }
+      html.dark .book small {
+        color: #bccce3;
+      }
+      html.dark button:is(:hover, .active, [aria-pressed='true']),
+      html.dark #hitList button[aria-current='true'] {
+        background: #314b83;
+        color: white;
+      }
+      html.dark .file,
+      html.dark article h3,
+      html.dark #audit summary,
+      html.dark #hitList small,
+      html.dark #audit section {
+        background: #22344b;
+        color: #dce7f9;
+      }
+      html.dark button:enabled:hover,
+      html.dark label.file:hover,
+      html.dark .over {
+        background: #314b83 !important;
+        color: white;
+      }
+      html.dark #printBody :is(h1, h2, small) {
+        color: #1b263b;
+      }
+      html.dark body.printing,
+      html.dark body.printing main {
+        background: white;
+        color-scheme: light;
+      }
+      html.dark #hint {
+        color: #593e09;
+      }
+      html.dark #summary.warn {
+        background: #573b15;
+        color: #ffedc7;
+      }
+      #candidates select {
+        display: block;
+        width: 100%;
+        text-overflow: ellipsis;
+      }
+      #settings .row label {
+        min-width: 0;
+      }
+      #profiles,
+      #statusFilter {
+        max-width: 100%;
+      }
+      html.dark button:disabled {
+        opacity: 0.55;
+      }
+      body.printing main > *:not(#printPreview) {
+        display: none !important;
+      }
+      .bookPage .band.word {
+        border-left: 0;
+        min-width: 2px;
+        box-shadow: inset 0 -2px var(--ink);
+      }
+      #printPreview {
+        background: white;
+        color: #1b263b;
+        padding: 16px;
+      }
+      #printPreview > .row {
+        position: sticky;
+        top: 0;
+        background: white;
+        padding: 10px;
+        border-bottom: 1px solid #adb9ca;
+      }
+      #printBody {
+        max-width: 960px;
+        margin: auto;
+        overflow-wrap: anywhere;
+        font: 11pt/1.5 system-ui;
+      }
+      #printBody h2 {
+        border-top: 1px solid #9aacc2;
+        padding-top: 10px;
+        font-size: 13pt;
+        break-after: avoid;
+      }
+      #printBody section {
+        break-inside: avoid;
+      }
+      #printBody img {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+      }
+      #printBody .columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      #printBody mark {
+        color: #141e30;
+        font-weight: bold;
+        text-decoration: underline;
+        background: #ffed9d;
+      }
+      @media print {
+        @page {
+          margin: 14mm;
+          size: A4;
+        }
+        body.printing,
+        #printPreview {
+          padding: 0;
+          margin: 0;
+        }
+        #printPreview > .row {
+          display: none;
+        }
+        #printBody {
+          print-color-adjust: exact;
         }
       }
     </style>
@@ -1077,8 +1528,15 @@
             <option value="150">150 %</option>
             <option value="200">200 %</option>
           </select>
-          <button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
-          <button id="detailResult">Ergebnis nebeneinander</button>
+          <button id="bookmark" aria-pressed="false">☆ Lesezeichen</button>
+          <label
+            >Identische Änderungen
+            <select id="batchRating"></select
+          ></label>
+          <button id="batch"></button>
+          <button id="redoDetail">Wiederholen</button
+          ><button id="undoDetail" title="Strg/Cmd + Z">Rückgängig</button>
+          <button id="detailResult">Seiten vergleichen</button>
           <button id="homePage">Zu den Fundstellen</button>
         </div>
         <select id="rating" aria-label="Bewertung der Fundstelle"></select>
@@ -1109,6 +1567,7 @@
           </button>
         </form>
       </div>
+      <small id="hint" hidden></small>
       <div id="panes"></div>
     </dialog>
 
@@ -1124,8 +1583,97 @@
         gap: 4px;
         font-size: 13px;
       }
-      #export {
-        margin-left: auto;
+      #manage {
+        gap: 8px;
+      }
+      #reviewBar {
+        width: auto;
+        margin-right: auto;
+      }
+      #reviewBar progress {
+        max-width: 95px;
+      }
+      #undo:disabled,
+      #redo:disabled,
+      #restore:disabled {
+        display: none;
+      }
+      #filterPanel select,
+      #filterPanel input {
+        max-width: 100%;
+      }
+      html.dark
+        :is(#savePanel, #settings, #filterPanel, button[aria-expanded='true']) {
+        color: #ebf1fa;
+        background: #22344b;
+      }
+      @media (max-width: 680px) {
+        header {
+          gap: 6px;
+          margin-bottom: 12px;
+        }
+        header h1 {
+          font-size: 18px;
+        }
+        header small {
+          order: 1;
+          width: 100%;
+          font-size: 12px;
+        }
+        .file {
+          padding: 10px;
+          gap: 7px;
+        }
+        #bar {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 6px;
+          margin: 12px 0;
+        }
+        #bar button,
+        #manage button {
+          padding: 9px 7px;
+          min-height: 40px;
+        }
+        #options {
+          margin: 0;
+        }
+        #bar #saveMenu[hidden] + #options,
+        #bar:has(#options[hidden]) #saveMenu {
+          grid-column: 1/-1;
+        }
+        #results {
+          padding-top: 12px;
+        }
+        #summary {
+          font-size: 18px;
+        }
+        #reviewBar {
+          width: 100%;
+        }
+        #reviewBar progress {
+          flex: 1;
+          max-width: none;
+        }
+        #sourceHead #detailTools {
+          order: 0;
+        }
+        #settings select,
+        #savePanel select,
+        #filterPanel select {
+          font-size: 16px;
+        }
+        #settings .row,
+        #savePanel .row {
+          gap: 10px;
+        }
+        #savePanel small {
+          line-height: 1.45;
+        }
+        #manage #resultView,
+        #filters {
+          flex: 1;
+        }
       }
       #results {
         border-top: 1px solid #d6deea;
@@ -1287,11 +1835,25 @@
         </span>
       </footer>
     </div>
+    <section id="printPreview" hidden>
+      <div class="row">
+        <button id="printNow" class="active">Drucken / Als PDF sichern</button
+        ><button id="endPrint">Zurück</button
+        ><span id="printStatus" role="status"></span>
+      </div>
+      <div id="printBody"></div>
+    </section>
     <dialog id="info">
       <form method="dialog">
         <button style="float: right">Schließen</button>
       </form>
       <h2>Inhalt vergleichen</h2>
+      <p>
+        Öffne die beiden PDFs, um den Vergleich zu starten. Unter
+        „Einstellungen“ kannst du die Textquelle und die Randbereiche ändern.
+        Zum Fortsetzen findest du „Prüfstand speichern“ und „Prüfstand laden“
+        unter „Speichern &amp; laden“.
+      </p>
       <p>
         Beide Texte werden in Lesereihenfolge über alle Seiten abgeglichen. Die
         Übersicht bündelt Änderungen pro erkanntem Absatz. Nummerierungen,
@@ -1316,7 +1878,7 @@
         Strich markiert die Stelle, an der Text fehlt. Bei längeren Änderungen
         öffnet der Seitenknopf die erste betroffene Seite.
       </p>
-      <h2>Ergebnis nebeneinander</h2>
+      <h2>Seiten vergleichen</h2>
       <p>
         Scrolle durch beide PDFs und wähle eine Bewertung, um die Liste und
         Markierungen zu filtern. Ignorierte Stellen bleiben unmarkiert. Klicke
@@ -1345,9 +1907,9 @@
         Im Detail blättern ← und → durch offene Stellen. I ignoriert, Strg/Cmd +
         Z macht eine Bewertung rückgängig, + und − ändern den Zoom. Die
         Textdatei enthält alle nicht ignorierten Stellen. Der HTML-Prüfbericht
-        enthält auch ignorierte Stellen und Kommentare. Projekte können
-        vertrauliche Textauszüge enthalten. Zum Laden zuerst dieselben PDFs in
-        gleicher Reihenfolge öffnen.
+        enthält auch ignorierte Stellen und Kommentare. Gespeicherte Prüfstände
+        können vertrauliche Textauszüge enthalten. Zum Laden zuerst dieselben
+        PDFs in gleicher Reihenfolge öffnen.
       </p>
       <h2>Seitenbild vergleichen</h2>
       <p>
