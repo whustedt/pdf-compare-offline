@@ -53,6 +53,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             mkdir -p dist
             git diff --binary -- vendor vendor.sha256 README.md THIRD_PARTY_NOTICES.txt > dist/vendor.patch
+            sha256sum dist/vendor.patch
           fi
       - name: Check offline snapshot and comparison
         run: |
