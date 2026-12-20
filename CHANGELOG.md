@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 1.3.0
 
 - Auf kleinen Bildschirmen nutzt der Seitenvergleich den ganzen Bildschirm. Fundstellenliste, Filter und Detailoptionen lassen sich einblenden.
 - Beim Kommentieren wird nur noch die betroffene Fundstelle aktualisiert. Das Kommentarfeld verwendet auf Smartphones eine größere Schrift.
