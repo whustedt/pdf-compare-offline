@@ -6,11 +6,18 @@ Verwende die aktuelle Veröffentlichung und einen aktuellen Browser. Prüfe heru
 
 ## Wartung
 
-Dependabot prüft wöchentlich Actions, Testwerkzeuge und npm-Abhängigkeiten. Die npm-Einträge für die Browserbibliotheken dokumentieren die eingebetteten Versionen. Updates dieser Einträge ersetzen keine eingebetteten Dateien. Vor dem Merge die zugehörigen Dateien aus den Paketen in `vendor/` übernehmen, Lizenzen und Versionsangaben prüfen und die Prüfsummen nach Sichtprüfung aktualisieren.
+Dependabot gruppiert wöchentliche Updates nach GitHub Actions, Python-Tests, npm-Werkzeugen und Offline-Bibliotheken. Die npm-Lockdatei legt die Versionen und die Integritätswerte der Pakete fest.
+
+Bei Pull Requests und Pushes auf `main` prüft die CI zuerst die vorhandenen Prüfsummen. Anschließend synchronisiert sie die ausgewählten Dateien aus `npm ci --ignore-scripts`, die Versionsangaben und die Prüfsummen. Bei Änderungen liegt der Patch als `vendor.patch` im Artefakt `tested-package`. Bei einem Update vor dem Merge Lizenzänderungen, neue Dateinamen und die Kompatibilität der OCR-Komponenten prüfen.
+
+Nur nach einem erfolgreichen Testlauf auf `main` übernimmt ein eigener Job den getesteten Patch ohne Force-Push. Hat sich der Branch inzwischen geändert, übernimmt der Lauf des neueren Commits die Synchronisierung. Vor dem Release den Abschluss abwarten. Releases und Tags prüfen die Dateien ohne automatische Korrektur. Der lokale Offline-Build bleibt ohne npm möglich.
+
+Lokale Aktualisierung mit Node.js 22.13 oder neuer und Python 3.12
 
 ```sh
-find vendor -type f | LC_ALL=C sort | xargs sha256sum > vendor.sha256
+npm ci --ignore-scripts
+python tests/vendor_check.py --sync
+python tests/vendor_check.py
+sha256sum --quiet -c vendor.sha256
 python tests/package_check.py
 ```
-
-Die Prüfsummen erkennen lokale Abweichungen. Bei der Übernahme neuer Bibliotheken zusätzlich die Herkunft anhand der offiziellen Pakete prüfen.

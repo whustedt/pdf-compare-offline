@@ -5,13 +5,14 @@
     "lint": "cat src/*.js | eslint --stdin --stdin-filename src/bundle.js && prettier --check src/*.js"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@tesseract.js-data/deu": "1.0.0",
-    "diff": "8.0.4",
-    "eslint": "^9.39.5",
-    "globals": "^17.15.0",
+    "diff": "9.0.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "pdfjs-dist": "6.5.438",
     "prettier": "^3.10.3",
-    "tesseract.js": "6.0.1",
-    "tesseract.js-core": "6.0.0"
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   }
 }

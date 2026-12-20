@@ -3,9 +3,20 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: /tests
     schedule: {interval: weekly}
+    groups:
+      browser-tests:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /
     schedule: {interval: weekly}
+    groups:
+      offline:
+        patterns: ["diff", "pdfjs-dist", "tesseract.js*", "@tesseract.js-data/*"]
+      tooling:
+        patterns: ["*"]
