@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 1.2.0
 
 - In „Ergebnis nebeneinander“ beide PDFs durchscrollen und bewertete Änderungen mit Kommentaren nach Kategorie anzeigen. Ignorierte Stellen bleiben unmarkiert.
 - PDF.js auf 6.5.438 aktualisiert. Das Update behebt GHSA-hq66-cqwq-w95j.
