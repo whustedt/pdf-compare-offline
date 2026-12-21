@@ -1,0 +1,45 @@
+// Exercise rules with positive examples and realistic surrounding prose.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const match = runInNewContext(
+  readFileSync('src/redact_patterns.js', 'utf8') + '\npatternMatches',
+);
+function marked(rule, text) {
+  const words = text.split(' ').map((text) => ({ text, y: 0, h: 1 }));
+  const hits = match([words], [rule]);
+  return words
+    .filter((w) => hits.has(w))
+    .map((w) => w.text)
+    .join(' ');
+}
+for (const [rule, input, expected] of [
+  ['people', 'Der Vertrag gilt bis Dezember.', ''],
+  ['people', 'Bitte senden Sie Ihre Nachricht an Frau Müller.', 'Frau Müller.'],
+  [
+    'people',
+    'Sehr geehrter Herr Max von Mustermann,',
+    'Sehr geehrter Herr Max von Mustermann,',
+  ],
+  ['people', 'Max Müller und Helga Zimmermann', 'Max Müller Helga Zimmermann'],
+  [
+    'address',
+    'Er wohnt in der Musterstraße 1, 10115 Berlin.',
+    'Musterstraße 1, 10115 Berlin.',
+  ],
+  ['address', 'in der Karl Marx Straße 24b', 'Karl Marx Straße 24b'],
+  ['address', 'Am Alten Markt 12', 'Am Alten Markt 12'],
+  ['address', 'Im Jahr 2023 begann der Vertrag.', ''],
+  [
+    'email',
+    'An jane.doe+arbeit@example.org senden',
+    'jane.doe+arbeit@example.org',
+  ],
+  ['email', 'An a.b @ beispiel.de senden', 'a.b @ beispiel.de'],
+  ['phone', 'Privat +49 (30) 12345678', '+49 (30) 12345678'],
+  ['iban', 'Konto DE89 3704 0044 0532 0130 00', 'DE89 3704 0044 0532 0130 00'],
+  ['date', 'Geboren am 3. März 1990', '3. März 1990'],
+])
+  assert.equal(marked(rule, input), expected, input);
+console.log('Redaction rule examples verified.');

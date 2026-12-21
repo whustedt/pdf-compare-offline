@@ -62,6 +62,7 @@ jobs:
           sha256sum --quiet -c vendor.sha256
           python tests/vendor_check.py
           node tests/comparison.mjs
+          node tests/redaction_patterns.mjs
           python tests/release_check.py
       - name: Validate version, build and check ZIP
         run: |

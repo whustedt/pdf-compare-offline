@@ -165,7 +165,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 
 ## Test und Laufzeitvergleich
 
-Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
+Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
 
 Die Browsertests prüfen auch Änderungen in Spalten, Zahlen und Verneinungen, manuelle Randfilter, leere Seiten, geschützte und beschädigte PDFs, Bewertung und Projektimport, Seitenzuordnung sowie OCR-Abbruch und Fortsetzung.
 

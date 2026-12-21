@@ -5,15 +5,18 @@ const redactionPatterns = {
     /\b(?:Sehr geehrte[rns]?|Liebe[rns]?|Guten Tag|Hallo)\b(?:\s+(?:Frau|Herrn?|Prof\.?|Dr\.?|[\p{Lu}][\p{L}’'-]+)){0,5}/gu,
     /\b(?:Frau|Herrn?|Frl\.?|Hr\.?|Dr\.?|Prof\.?|Mme\.?|Mr\.?|Mrs\.?|Ms\.?)(?=\s|$|,)(?:\s+(?:von|van|de|zu|der|Dr\.?|med\.?|[\p{Lu}][\p{L}’'-]*\.?)){0,5}/gu,
     /\b(?:Nachname|Vorname|Name|Ansprechpartner(?:in)?|Patient(?:in)?|Bearbeiter(?:in)?|Unterschrift)\s*[:=]\s*[\p{L}’'-]+(?:[, ]+\p{Lu}[\p{L}’'-]+){0,3}/gu,
-    /(?<!\p{L})\p{Lu}[\p{Ll}’'-]+(?:\s+(?:von|van|de|zu|der)){0,2}\s+\p{Lu}[\p{Ll}’'-]+(?:\s+\p{Lu}[\p{Ll}’'-]+){0,2}(?!\p{L})/gu,
+    /(?<!\p{L})(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Eines|Einem|Einen|Sie|Wir|Ich|Ihr(?:e|en|em|er|es)?|Unser(?:e|en|em|er|es)?|Im|Am|Bei|Zum|Zur|Mit|Für|Von|An|In|Auf|Bitte|Diese[rnms]?|Kein[enrms]*)\b)\p{Lu}[\p{Ll}’'-]+(?:\s+(?:von|van|de|zu|der)){0,2}\s+\p{Lu}[\p{Ll}’'-]+(?:\s+\p{Lu}[\p{Ll}’'-]+){0,2}(?!\p{L})/gu,
     /(?<!\p{L})\p{Lu}{2,}(?:,? +\p{Lu}{2,}){1,3}(?!\p{L})/gu,
   ],
   email: [
     /[\p{L}\p{N}._%+'-]+\s*@\s*[\p{L}\p{N}-]+(?:\s*\.\s*[\p{L}\p{N}-]+)+/gu,
   ],
   address: [
-    /(?:[\p{L}.’'-]+\s+){0,3}[\p{L}’'-]*(?:straße|strasse|str\.?|weg|platz|allee|ring|damm|gasse|ufer|markt|chaussee|steig|stieg|pfad|wall|graben|höhe|berg|hof|promenade|park|kai)\s*\d{1,5}(?:\s?[a-z]\b)?(?:\s*[-/]\s*\d+[a-z]?)?/giu,
-    /\b(?:Am|Im|An der|Auf dem|Zum|Zur|Unter den)\s+(?:[\p{L}-]+\s+){1,4}\d{1,5}[a-z]?\b/giu,
+    // A compound street (Musterstraße) needs no preceding context. For a
+    // separate suffix, take the capitalised components (Karl Marx Straße).
+    /(?:\p{Lu}[\p{L}.’'-]*\s+){1,3}(?:Straße|Strasse|Str\.?|Weg|Platz|Allee|Ring|Gasse|Damm)\s*\d{1,5}(?:\s?[a-zA-Z]\b)?(?:\s*[-/]\s*\d+[a-zA-Z]?)?/gu,
+    /[\p{L}’'-]+(?:straße|strasse|str\.?|weg|platz|allee|ring|damm|gasse|ufer|markt|chaussee|steig|stieg|pfad|wall|graben|höhe|berg|hof|promenade|park|kai)\s*\d{1,5}(?:\s?[a-z]\b)?(?:\s*[-/]\s*\d+[a-z]?)?/giu,
+    /\b(?:Am|Im|An der|Auf dem|Zum|Zur|Unter den)\s+(?!(?:Jahr|Jahre|Monat|Quartal)\b)(?:\p{Lu}[\p{L}-]+\s+){1,4}\d{1,5}[a-zA-Z]?\b/gu,
     /\b(?:[DA]|CH)?-?\d{4,5}\s+\p{Lu}[\p{L}.-]+(?:\s+(?:am|an|der|im|\p{Lu}[\p{L}.-]+)){0,3}/gu,
     /\bPostfach\s*[\d ]{3,12}/giu,
   ],
