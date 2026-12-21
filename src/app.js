@@ -593,6 +593,23 @@ function load(files, i) {
   const list = [...files];
   queue = queue.then(() => openFiles(list, i));
 }
+function openLocalPdf(data, name, onPassword) {
+  const task = pdf.getDocument({
+    data,
+    BinaryDataFactory: DataFactory,
+    useWorkerFetch: false,
+    isEvalSupported: false,
+  });
+  task.onPassword = (send, reason) => {
+    onPassword?.();
+    const pw = prompt(
+      (reason === 2 ? 'Passwort falsch. ' : '') + 'Passwort für ' + name,
+    );
+    if (pw === null) send(new Error('Abbruch'));
+    else send(pw);
+  };
+  return task;
+}
 async function openFiles(files, i) {
   if (busy || !files.length) return;
   flushBackup();
@@ -612,20 +629,9 @@ async function openFiles(files, i) {
       phase = 'Prüfsumme konnte nicht berechnet werden.';
       const id = await fingerprint(data);
       phase = 'PDF-Verarbeitung im Browser fehlgeschlagen.';
-      const task = pdf.getDocument({
-        data,
-        BinaryDataFactory: DataFactory,
-        useWorkerFetch: false,
-        isEvalSupported: false,
-      });
-      task.onPassword = (send, reason) => {
+      const task = openLocalPdf(data, f.name, () => {
         phase = 'Passworteingabe abgebrochen oder Passwort ungültig.';
-        const pw = prompt(
-          (reason === 2 ? 'Passwort falsch. ' : '') + 'Passwort für ' + f.name,
-        );
-        if (pw === null) send(new Error('Abbruch'));
-        else send(pw);
-      };
+      });
       const d = await task.promise.catch(async (error) => {
         await task.destroy().catch(() => {});
         throw error;

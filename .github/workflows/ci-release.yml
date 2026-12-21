@@ -2,6 +2,7 @@ name: Release
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
     tags: ['v*']
@@ -62,6 +63,9 @@ jobs:
           sha256sum --quiet -c vendor.sha256
           python tests/vendor_check.py
           node tests/comparison.mjs
+          node tests/redaction_patterns.mjs
+          node tests/redaction_pixels.mjs
+          python tests/preview_link.py
           python tests/release_check.py
       - name: Validate version, build and check ZIP
         run: |
@@ -72,6 +76,8 @@ jobs:
           python -m playwright install --with-deps chromium webkit
       - name: Test offline data URLs in Chromium and WebKit
         run: python tests/shortcuts.py
+      - name: Verify offline PDF redaction and exported pixels
+        run: python tests/redaction.py
       - name: Test offline comparison in Chromium
         env:
           CHECK_PARALLEL: '1'
@@ -126,11 +132,13 @@ jobs:
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
+    concurrency:
+      group: preview-link-${{ github.event.number }}-${{ github.event.pull_request.head.sha }}
     permissions:
       pull-requests: write
     steps:
       # No checkout or execution of PR code with write access.
-      - name: Update the download link for the current PR revision
+      - name: Post one download comment per tested PR revision
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}
@@ -142,16 +150,20 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
           [[ "$current" == "$HEAD_SHA" ]] || exit 0
-          test -n "$URL"
-          marker='<!-- pdf-compare-preview -->'
+          test -n "$URL" && test -n "$SCREENS" || exit 1
+          marker="<!-- pdf-compare-preview:$HEAD_SHA -->"
           body="$marker
           **[Getestete HTML-Datei als ZIP herunterladen]($URL)** · Stand \`${HEAD_SHA:0:7}\`
 
           [Screenshots und Messwerte herunterladen]($SCREENS)
 
           Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Der Download ist ab dem Testlauf 14 Tage verfügbar."
-          comment=$(gh api --paginate "$repo/issues/$PR/comments" --jq \
-            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pdf-compare-preview -->"))) | .id')
+          # A new commit needs a visible comment. Only reruns of this exact
+          # revision should replace an existing link.
+          comment=$(gh api --paginate "$repo/issues/$PR/comments" |
+            jq -rs --arg marker "$marker" '
+              first(.[][] | select(.user.login == "github-actions[bot]" and
+                (.body | startswith($marker))) | .id) // empty')
           if [[ -n "$comment" ]]; then
             gh api --silent -X PATCH "$repo/issues/comments/$comment" -f body="$body"
           else

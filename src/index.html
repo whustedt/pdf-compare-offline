@@ -493,6 +493,7 @@
     <div id="bar">
       <button id="content" class="active">Inhalt</button>
       <button id="visual">Seitenbild</button>
+      <button id="redact">PDF schwärzen</button>
       <button
         hidden
         id="saveMenu"
@@ -535,7 +536,13 @@
         </label>
       </div>
       <div class="row">
-        <button id="theme" aria-pressed="false">Dunkelmodus</button>
+        <label>Darstellung
+          <select id="theme">
+            <option value="auto">Wie auf dem Gerät</option>
+            <option value="light">Hell</option>
+            <option value="dark">Dunkel</option>
+          </select>
+        </label>
       </div>
       <details id="presets">
         <summary>Einstellungen wiederverwenden</summary>
@@ -1377,8 +1384,12 @@
       html.dark .book small {
         color: #bccce3;
       }
-      html.dark button:is(:hover, .active, [aria-pressed='true']),
-      html.dark #hitList button[aria-current='true'] {
+      html.dark :is(
+        button:hover,
+        button.active,
+        button[aria-pressed='true'],
+        #hitList button[aria-current='true']
+      ) {
         background: #314b83;
         color: white;
       }
@@ -1843,10 +1854,247 @@
       </div>
       <div id="printBody"></div>
     </section>
+    <style>
+      #redact::before {
+        content: '';
+        display: inline-block;
+        width: 15px;
+        height: 8px;
+        background: currentColor;
+        margin-right: 7px;
+      }
+      #redactor[open] {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+      }
+      #redactor.editing {
+        width: 98vw;
+        max-width: 98vw;
+        height: 96vh;
+        height: 96dvh;
+        max-height: 96dvh;
+        overflow: hidden;
+      }
+      .redactDialog :is(button,select,a,input[type=number]) {
+        min-height: 44px;
+        padding: 6px 10px;
+      }
+      .redactDialog :is(input,textarea,select) { font-size: 16px }
+      .redactDialog h2 { margin: 0 auto 0 0 }
+      #redHead, #redTools, #redBottom { padding: 8px 14px }
+      #redStart { padding: 0 20px 20px }
+      #redStart label { margin: 14px 0 }
+      #redStart button { width: 100% }
+      #redTools { border-top: 1px solid #8797ad55 }
+      #redTools .row:last-child { margin-left: auto }
+      #redTools button { min-width: 44px }
+      #redNum { width: 4em; text-align:center; appearance: textfield }
+      #redNum::-webkit-inner-spin-button { appearance: none }
+      #redView {
+        flex: 1;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 12px;
+        background: #dce3ee;
+      }
+      html.dark #redView { background: #101927 }
+      #redView { position:relative; touch-action:none; overflow-anchor:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+      .redPaper {
+        position:relative; overflow:hidden; width:var(--paper-size);
+        background:white; box-shadow:0 3px 14px #25395722; margin:auto;
+      }
+      .redPaper + .redPaper { margin-top:14px }
+      .fitHeight .redPaper { width:calc(var(--paper-size) * var(--ratio)) }
+      .redPaper:not(:has(canvas))::before { content:'Lade Seite ' attr(data-page) ' …'; color:#53657c; padding:16px }
+      .redPaper[data-error]::before { content:attr(data-error); color:#953013 }
+      #redView[data-tool=text] { cursor:text }
+      #redView[data-tool=area] { cursor:crosshair }
+      #redView[data-tool=move] { cursor:grab }
+      .redPaper canvas { width:100%; height:100%; pointer-events:none }
+      .redPaper div { position:absolute; background:#000; pointer-events:none }
+      #redView.review .redPaper div { background:#df34464a; outline:1px solid #ca2638 }
+      #redView .redPaper div.draft { background:#365dfa55; outline:1px solid #3053d3 }
+      .redactDialog a { display:inline-flex; align-items:center; color:inherit }
+      #redPatterns { display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:4px; padding:8px; border:1px solid #8797ad77; border-radius:8px; margin:10px 0 }
+      #redPatterns label { min-height:40px; flex-wrap:nowrap }
+      .redactDialog input[type=checkbox] { width:18px; height:18px }
+      #redFit { max-width:9em }
+      #redDefaults { width:min(550px,96vw); max-width:96vw }
+      #redDefaults .redApplyRow {
+        position:sticky; bottom:-16px; margin:4px -16px -16px; padding:10px 16px;
+        justify-content:flex-end; background:inherit; border-top:1px solid #8797ad55;
+      }
+      #redPatterns label { gap:4px }
+      @media(max-width:500px){
+        #redPatterns { font-size:13px }
+        #redTerms { height:110px }
+        #redDefaults .redApplyRow { padding:8px }
+        #redDefaults .redApplyRow button { padding:6px }
+      }
+      #redStatus { flex: 1 1 220px; overflow-wrap: anywhere }
+      #redTerms { width:100%; resize:vertical; padding:10px; font-family:inherit }
+      #redSelected { max-height: 25vh; overflow:auto; overflow-wrap:anywhere }
+      #redChoice button { width:100%; margin-top:6px }
+      #redStorage { display:block; margin-bottom:10px }
+      @media(max-width: 850px), (max-height: 520px) {
+        #redactor.editing {
+          width:100vw; max-width:100vw; height:100dvh; max-height:100dvh;
+          border-radius:0;
+        }
+        #redHead,#redTools,#redBottom { padding:4px 6px; gap:4px }
+        #redHead h2 { font-size:16px }
+        #redactor :is(button,input[type=number]) { padding:4px 6px }
+        #redTools .row { gap:3px; justify-content:center }
+        #redTools .row:last-child { margin-left:0 }
+        #redTools { justify-content:space-evenly }
+        #redStatus { font-size:12px; line-height:1.3; flex-basis:160px }
+        #redView { padding:6px }
+      }
+      @media(max-width:680px) {
+        #redactor.editing h2 { display:none }
+        #redactor.editing #redHead { justify-content:space-between }
+        #redTools .row:first-child { flex:1 }
+        #redFit { max-width:8em; padding:4px; font-size:14px }
+      }
+      @media(max-height:520px) and (min-width:710px) {
+        #redactor.editing h2 { display:none }
+        #redTools { flex-wrap:nowrap }
+        #redTools .row { flex-wrap:nowrap }
+      }
+    </style>
+    <dialog id="redactor" class="redactDialog" aria-labelledby="redTitle">
+      <div id="redHead" class="row">
+        <h2 id="redTitle">PDF schwärzen</h2>
+        <button id="redList">Automatik &amp; Liste</button>
+        <button id="redClose">Schließen</button>
+      </div>
+      <div id="redStart">
+        <p>Öffne eine einzelne PDF. Unter „Automatik &amp; Liste“ kannst du Namen, Anschriften, Kontaktdaten und eigene Begriffe auf allen Seiten markieren lassen.</p>
+        <p>Prüfe jede Seite. Die Suche kann Text übersehen oder ungenau
+          platzieren. Mit „Bereich“ kannst du auch Bilder und Scans schwärzen.</p>
+        <label>Textquelle
+          <select id="redSource">
+            <option value="pdf">PDF-Text</option>
+            <option value="ocr" selected>Bild lesen (OCR · Deutsch)</option>
+          </select>
+        </label>
+        <button class="active" id="redPick">PDF auswählen</button>
+        <input hidden type="file" id="redFile" accept=".pdf,application/pdf" />
+      </div>
+      <div class="row" id="redTools" hidden>
+        <div class="row">
+          <button data-mode="move">Scrollen</button>
+          <button data-mode="text">Text</button>
+          <button data-mode="area">Bereich</button>
+          <button id="redUndo" aria-label="Rückgängig" title="Rückgängig">↶</button>
+        </div>
+        <select id="redFit" aria-label="Ansicht einpassen">
+          <option value="width">Seitenbreite</option>
+          <option value="height" selected>Seitenhöhe</option>
+          <option value="custom" disabled>Zoom</option>
+        </select>
+        <div class="row">
+          <button id="redPrev" aria-label="Vorige Seite">‹</button>
+          <input id="redNum" type="number" inputmode="numeric" min="1" aria-label="Seite" />
+          <span id="redTotal"></span>
+          <button id="redNext" aria-label="Nächste Seite">›</button>
+          <button id="redMinus" aria-label="Verkleinern">−</button>
+          <button id="redPlus" aria-label="Vergrößern">+</button>
+        </div>
+      </div>
+      <div id="redView" tabindex="0" aria-label="PDF-Seiten" hidden></div>
+      <div id="redBottom" class="row">
+        <span id="redStatus" role="status"></span>
+        <div class="row" id="redResult" hidden>
+          <a id="redOpen" target="_blank" rel="noopener noreferrer">Im neuen Tab öffnen</a>
+          <a id="redDownload" target="_blank" rel="noopener noreferrer" download="Geschwaerzt.pdf">PDF sichern</a>
+        </div>
+        <button id="redStop" hidden>Stoppen</button>
+        <div id="redActions" class="row" hidden>
+          <label><input id="redReview" type="checkbox" checked />Durchsehen</label>
+          <span id="redCount"></span>
+          <button id="redExport" class="active">Exportieren …</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="redDefaults" class="redactDialog" aria-labelledby="redListTitle">
+      <div class="row"><h2 id="redListTitle">Automatik &amp; Begriffsliste</h2>
+        <button id="redToggleRules">Alle wählen</button>
+      </div>
+      <fieldset id="redPatterns">
+        <legend>Automatisch markieren</legend>
+        <label><input type="checkbox" value="people" id="redPeople" /> Namen &amp; Anreden</label>
+        <label><input type="checkbox" value="email" /> E-Mail-Adressen</label>
+        <label><input type="checkbox" value="address" /> Anschriften</label>
+        <label><input type="checkbox" value="phone" /> Telefonnummern</label>
+        <label><input type="checkbox" value="iban" /> IBAN</label>
+        <label><input type="checkbox" value="date" /> Datumsangaben</label>
+      </fieldset>
+      <div id="redNameOptions" hidden>
+        <label>Namenssuche
+          <select id="redNameMode" aria-describedby="redNameHint">
+            <option value="context">Vorsichtig</option>
+            <option value="extended">Erweitert</option>
+          </select>
+        </label>
+        <small id="redNameHint">Vorsichtig sucht Namen in Anreden und Namensfeldern. In „Sehr geehrter Herr Meier“ wird nur „Meier“ markiert. Erweitert sucht zusätzlich frei stehende Namen.</small>
+      </div>
+      <small>Regeln für deutsche Texte liefern Vorschläge. Sie können Namen und Anschriften übersehen oder zu viel markieren. Alle Seiten prüfen.</small>
+      <p>Ein Suchbegriff pro Zeile, z. B. Name, Adresse oder E-Mail.
+        Treffer werden als ganze Wörter markiert, auch bei Teiltreffern.
+        Groß- und Kleinschreibung wird ignoriert.</p>
+      <textarea id="redTerms" rows="7" spellcheck="false" autocorrect="off" autocomplete="off"
+        aria-label="Standardbegriffe" placeholder="Erika Musterfrau&#10;Musterstraße 1&#10;erika@example.org"></textarea>
+      <small id="redStorage"></small>
+      <div class="row">
+        <button id="redImport">Liste laden</button>
+        <input type="file" id="redTxt" accept=".txt,text/plain" hidden />
+        <a id="redTextTab" target="_blank" rel="noopener noreferrer">Im neuen Tab öffnen</a>
+        <a id="redBackup" target="_blank" rel="noopener noreferrer" download="Begriffsliste.txt">Als TXT sichern</a>
+      </div>
+      <div class="row redApplyRow">
+        <button id="redDismiss">Abbrechen</button>
+        <button class="active" id="redApply">Speichern &amp; anwenden</button>
+      </div>
+    </dialog>
+    <dialog id="redChoice" class="redactDialog" aria-labelledby="redSelectionTitle">
+      <h2 id="redSelectionTitle">Text schwärzen</h2>
+      <p id="redSelected"></p>
+      <button id="redOne" class="active">Nur hier schwärzen</button>
+      <button id="redAll">Alle Vorkommen schwärzen</button>
+      <button id="redCancel">Abbrechen</button>
+    </dialog>
+    <dialog id="redConfirm" class="redactDialog" aria-labelledby="redConfirmTitle">
+      <h2 id="redConfirmTitle">Geschwärzte Kopie erstellen</h2>
+      <p id="redSummary"></p>
+      <label><input type="checkbox" id="redSearchable" checked />Durchsuchbare Kopie für Textsuche und KI</label>
+      <p>Die lokale OCR liest die bereinigten Bilder neu. Das dauert länger und kann Lesefehler enthalten. Ohne Haken erhältst du reine Seitenbilder.</p>
+      <p>Ursprünglicher Text und OCR, Metadaten,
+        Kommentare, Formulare, Anhänge, Ebenen und Signaturen entfallen.
+        Die Kopie hat keinen Passwortschutz. Das Original bleibt unverändert.</p>
+      <p>Entfernte Annotationen können zuvor verdeckten Text freilegen. Prüfe alle Seiten und die fertige PDF vor der Weitergabe. Auch
+        bei „Alle Vorkommen“ können Treffer fehlen oder unvollständig sein.</p>
+      <div class="row">
+        <button id="redBack">Zurück</button>
+        <button class="active" id="redSave">PDF erstellen</button>
+      </div>
+    </dialog>
     <dialog id="info">
       <form method="dialog">
         <button style="float: right">Schließen</button>
       </form>
+      <h2>PDF schwärzen</h2>
+      <p>
+        Unter „Automatik &amp; Liste“ legst du Suchregeln und Begriffe fest.
+        Die deutsche OCR ist vorausgewählt. Mit „Bereich“ ziehst du mit einem
+        Finger ein Rechteck, mit „Text“ wählst du Wörter aus. Zwei Finger
+        verschieben oder vergrößern die Seiten. „Scrollen“ ermöglicht das
+        Verschieben mit einem Finger und das Entfernen einzelner Markierungen
+        durch Antippen. „Durchsehen“ zeigt den verdeckten Inhalt.
+        Prüfe alle Seiten. Die durchsuchbare Kopie erhält eine neue
+        OCR-Schicht aus den bereits geschwärzten Bildern.
+      </p>
       <h2>Inhalt vergleichen</h2>
       <p>
         Öffne die beiden PDFs, um den Vergleich zu starten. Unter

@@ -18,6 +18,39 @@ Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. 
 
 Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/html;charset=utf-8;base64,` voranstellen und diese URL in Safari öffnen. Die PDFs erst in der Anwendung auswählen. Für die Projektkennungen steht eine lokale SHA-256-Bibliothek bereit, wenn Safari in diesem Kontext kein Web Crypto anbietet. PDF.js verwendet die kompatible Browserfassung mit ergänzten JavaScript-Funktionen. Bei großen PDFs können Speichergrenzen von iOS die Verarbeitung einschränken.
 
+## Eine einzelne PDF schwärzen
+
+**PDF schwärzen** öffnet einen eigenen Arbeitsbereich. Jede PDF startet mit **Scrollen**, **Seitenhöhe** und aktiviertem **Durchsehen**. A und B bleiben unverändert. Die deutsche **OCR** ist vorausgewählt und liest auch Text in Bildern. Bei gut kopierbaren Dokumenten ist **PDF-Text** schneller. Für die Textauswahl und die Automatik gilt jeweils die gewählte Quelle.
+
+### Automatik und eigene Begriffe
+
+Unter **Automatik & Liste** lassen sich sechs Suchregeln einzeln oder mit **Alle wählen** aktivieren. Sie sind anfangs ausgeschaltet. **Speichern & anwenden** markiert die Treffer auf allen Seiten und merkt sich die Auswahl für die nächste PDF.
+
+- **Namen & Anreden** startet mit **Vorsichtig**, auch bei bisher gespeicherter Namenssuche. Anreden, Titel und Feldbezeichnungen helfen dabei, Namen zu erkennen. In „Sehr geehrter Herr Meier“ wird nur „Meier“ markiert. Wiederkehrende Namensbestandteile aus solchen Treffern werden ebenfalls markiert. **Erweitert** sucht zusätzlich nach frei stehenden Namen wie „Max Mustermann“. Solche Treffer lösen keine Suche nach einzelnen Bestandteilen auf anderen Seiten aus. Beide Modi lassen typische Grußformeln wie „Guten Morgen“, „Vielen Dank“ und Rollenbezeichnungen wie „Grundstückseigentümer“ aus. Die eigene Begriffsliste gilt unabhängig davon.
+- **Anschriften** sucht nach deutschen Straßenbezeichnungen mit Hausnummer, Postfächern und Postleitzahlen mit Ort.
+- **E-Mail-Adressen**, **Telefonnummern**, **IBAN** und **Datumsangaben** erfassen typische Schreibweisen. Bei ausgeschalteten **Datumsangaben** bleiben erkannte Datumswerte wie „01.07.2025“ von der Telefon- und Adresssuche ausgenommen. Eigene Suchbegriffe und manuelle Markierungen gelten weiterhin.
+
+**Die Automatik garantiert keine Anonymisierung.** Einzelne Namen, ungewöhnliche Schreibweisen, Zeilenumbrüche und OCR-Fehler können Treffer verhindern. Auch gewöhnliche deutsche Substantive können als Namen markiert werden. Ergänze bekannte Werte in der Begriffsliste, jeweils einen pro Zeile. Die Suche ignoriert Leerraum und Großschreibung, behandelt ß wie ss und markiert auch bei Teiltreffern ganze Wörter. Sie sucht innerhalb jeder Seite.
+
+Die Liste und die Regelauswahl bleiben unverschlüsselt im lokalen Browserspeicher. Bei gesperrtem Speicher, insbesondere bei Daten-URLs unter iOS, gelten sie nur für diese Sitzung. Über **Als TXT sichern** und **Liste laden** kannst du die eigenen Begriffe dauerhaft lokal aufbewahren. Die TXT-Datei enthält Klartext. **Im neuen Tab öffnen** zeigt ihren Inhalt getrennt an. Zum Löschen die Liste leeren und erneut speichern. Browserdaten können gelöscht werden und bei lokalen HTML-Dateien vom Dateipfad abhängen.
+
+### Prüfen und korrigieren
+
+- Die Seiten laufen fortlaufend untereinander. Mit **Bereich** ziehst du mit einem Finger oder der Maus ein Rechteck. Zwei Finger verschieben den Ausschnitt oder zoomen um den Punkt zwischen den Fingern. Beim Aufsetzen des zweiten Fingers wird eine angefangene Auswahl abgebrochen. Die Ansicht lässt sich auf **Seitenbreite** oder **Seitenhöhe** einpassen.
+- Unter **Text** ein Wort antippen oder über mehrere Wörter ziehen. **Nur hier schwärzen** markiert die Auswahl. **Alle Vorkommen schwärzen** sucht auf allen Seiten.
+- Unter **Scrollen** mit einem Finger verschieben oder eine Markierung zum Entfernen antippen. **↶** macht den letzten manuellen Schritt rückgängig. Eine Änderung der Begriffsliste oder Regeln berechnet die automatischen Markierungen neu und setzt den Rückgängig-Verlauf zurück.
+- **Durchsehen** zeigt die Markierungen durchscheinend an. Prüfe jede Seite, besonders bei Sonderzeichen, Spalten, ungewöhnlicher oder vertikaler Schrift und OCR. Wortgrenzen in PDF-Text werden anhand von Schriftmaßen geschätzt. Im Zweifel einen größeren Bereich markieren.
+
+### Durchsuchbare Kopie für Textsuche und KI
+
+**Exportieren … → PDF erstellen** erzeugt die Kopie auf dem Gerät. Mit **Im neuen Tab öffnen** lässt sich das Ergebnis getrennt prüfen. **PDF sichern** lädt `Geschwaerzt.pdf` herunter. Das Original bleibt unverändert.
+
+PDF 1.7 definiert mit `/Redact` eine Annotation für die *vorgesehene* Schwärzung. Erst das Anwenden entfernt die Inhalte. Die Anwendung übernimmt die von PDF.js gemeldeten Schwärzungsrechtecke als Markierungen. Bei mehreren Teilflächen kann das gesamte umschließende Rechteck größer ausfallen. Andere Annotationen und Formularfelder fehlen bereits in der Vorschau. Dadurch kann zuvor verdeckter Text wieder sichtbar werden.
+
+Der Export rendert die sichtbaren Seiten mit bis zu 216 dpi, sechs Millionen Pixeln und 5.000 Pixeln pro Kante. Er überschreibt die markierten Bildpunkte vor der verlustfreien Komprimierung. Originalobjekte, Text- und OCR-Schichten, Vektoren, Ebenen, Links, Metadaten, Kommentare, Anhänge, Formulare, Skripte und frühere Fassungen werden nicht übernommen. Signaturen und Passwortschutz entfallen. Große Bilddateien können die Speichergrenzen des Geräts erreichen.
+
+Standardmäßig liest eine neue lokale OCR ausschließlich die **bereits bereinigten** Bilder. Die markierten Bereiche sind in der PDF schwarz und im Eingabebild der OCR weiß. So kann die OCR benachbarte Wörter besser erkennen. Sie schreibt die erkannten Wörter als unsichtbare, durchsuchbare Textebene und lässt Wörter mit Überschneidungen zu Markierungen aus. Damit können auch Dienste Text auslesen, die reine Seitenbilder nicht verarbeiten. Lesefehler, fehlende Wörter und eine abweichende Lesereihenfolge sind möglich. Ohne **Durchsuchbare Kopie** erhältst du reine Seitenbilder. Vor einem Upload sowohl das sichtbare Ergebnis als auch den extrahierten Text auf vertrauliche Angaben und indirekte Identifikatoren prüfen. Die Anwendung lädt selbst nichts hoch.
+
 ## Textquelle auswählen
 
 Unter **Einstellungen** findest du Textquelle, Randbereiche und Gruppierung. Für den ersten Vergleich kannst du die Vorgaben beibehalten.
@@ -48,7 +81,7 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 - Suche in Wortlaut, angezeigtem Kontext und Kommentaren. Mit dem Stern im Detailfenster markierst du eine Stelle zum Wiedervorlegen. Die Filter lassen sich kombinieren. Der Fortschritt zählt alle Stellen, deren Bewertung nicht mehr „Offen“ ist, einschließlich ignorierter Stellen.
 - Gleiche geänderte Textfolgen in beiden Fassungen lassen sich im Detailfenster gemeinsam bewerten. Der umgebende Absatz kann unterschiedlich sein. Die Aktion gilt auch für ausgeblendete Treffer und überschreibt nach Bestätigung frühere Bewertungen. Mit **Rückgängig** setzt du den gesamten Schritt zurück.
 - **Einstellungen → Einstellungen wiederverwenden** enthält Voreinstellungen für Verträge, Scans und ungruppierte Vergleiche. Eigene Vorlagen merken sich die Textquelle und die Optionen für Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung. Individuelle Randwerte bleiben beim Dokument. Vorlagen bleiben lokal im Browser oder bei gesperrtem Speicher bis zum Schließen der Seite. Unter **Einstellungen → Eigene Bewertung hinzufügen** kannst du bis zu 24 Kategorien mit Farben anlegen.
-- **Einstellungen → Dunkelmodus** wechselt die Oberfläche. Die PDF-Seiten behalten ihre Originalfarben.
+- **Einstellungen → Darstellung** folgt automatisch dem Hell- oder Dunkelmodus des Geräts, auch bei einem Wechsel während der Nutzung. Für die laufende Sitzung kannst du **Hell** oder **Dunkel** fest auswählen. Die PDF-Seiten behalten ihre Originalfarben.
 
 ### Prüfen und fortsetzen
 
@@ -122,6 +155,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 | `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
 | `src/review.js`, `src/workspace.js` | Prüfhinweise, Filter, Kategorien, lokale Sicherung und Versionswechsel |
 | `src/gestures.js`, `src/print.js` | Touch-Bedienung, Vorladen und PDF-Druckvorschau |
+| `src/redact*.js` | Schwärzungswerkzeuge, Gesten, Suchregeln und bereinigter PDF-Export mit optionaler OCR |
 | `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
@@ -131,7 +165,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 
 ## Test und Laufzeitvergleich
 
-Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
+Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `node tests/redaction_pixels.mjs`, `python tests/preview_link.py` (mit Bash und jq), `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
 
 Die Browsertests prüfen auch Änderungen in Spalten, Zahlen und Verneinungen, manuelle Randfilter, leere Seiten, geschützte und beschädigte PDFs, Bewertung und Projektimport, Seitenzuordnung sowie OCR-Abbruch und Fortsetzung.
 
@@ -145,7 +179,10 @@ python -m playwright install chromium
 python build.py
 python tests/check.py
 python tests/review.py
+python tests/redaction.py
 ```
+
+`tests/redaction.py` prüft unter anderem die lokale Liste, Suchregeln, Mehrfingergesten, PDF-Schwärzungsannotationen, OCR und gedrehte Seiten. Der Test untersucht die PDF-Objekte und die dekomprimierten Bildpunkte der heruntergeladenen Kopie.
 
 Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Programmdatei zeigen. Der Test erzeugt zwei vierseitige PDFs mit acht Abweichungen. Er prüft die Detailansicht, das synchronisierte Scrollen und Blättern, das Ignorieren und Wiederherstellen, den Bericht und die Übereinstimmung von OCR-Texten, Positionen und Änderungsbereichen. Die Browserläufe erfolgen offline. Bei zu wenigen Ressourcen meldet der Test, wenn die serielle Verarbeitung zum Einsatz kam.
 
@@ -155,7 +192,7 @@ Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauer
 
 Der Workflow speichert zusätzlich Screenshots synthetischer Testdokumente und Laufzeit- und Speichermesswerte in einem separaten ZIP. Der Chromium-Test vergleicht zwei Tabellen-PDFs mit je 80 Seiten und prüft das Zeitlimit von 90 Sekunden und den gemeldeten JavaScript-Heap unter 512 MiB. Dieser Wert erfasst nur einen Teil des Browser-Speicherverbrauchs.
 
-Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Bei neuen erfolgreichen Testläufen wird der Link im Kommentar aktualisiert. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
+Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Für jeden neuen, erfolgreich geprüften PR-Stand erscheint ein eigener Kommentar. Ein erneuter Lauf für denselben Commit aktualisiert dessen Kommentar. Überholte Läufe überspringen das Kommentieren. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
 
 Auch bei Forks und Dependabot liegt das ZIP unter **Checks → test → Summary → Artifacts**. Dort erscheint aus Berechtigungsgründen kein automatischer PR-Kommentar. Die Testpakete bleiben 14 Tage verfügbar.
 
@@ -176,6 +213,7 @@ Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befe
 GITHUB_REF="refs/tags/v$(cat VERSION)" python tests/package_check.py
 CHECK_PARALLEL=1 python tests/check.py
 python tests/review.py
+python tests/redaction.py
 ```
 
 Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Veröffentlichen auf GitHub benötigen eine Netzwerkverbindung.
