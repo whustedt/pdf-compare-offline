@@ -10,6 +10,51 @@ from playwright.sync_api import expect, sync_playwright
 from check import APP, fixtures
 
 
+def check_pinch(page, views, papers, tops, side=0):
+    """Keep the text under the same point during a multi-step pinch and back."""
+    for selector, top in zip(papers, tops):
+        page.locator(selector).evaluate("""(paper, top) => {
+            const view = paper.closest('.book,.paperView');
+            view.scrollTop += paper.getBoundingClientRect().top -
+                view.getBoundingClientRect().top + top;
+        }""", top)
+
+    def coordinates():
+        return [page.locator(s).evaluate("""paper => {
+            const view = paper.closest('.book,.paperView').getBoundingClientRect();
+            const r = paper.getBoundingClientRect();
+            return [r.width, (view.left + view.width*.38 - r.left)/r.width,
+                    (view.top + view.height*.43 - r.top)/r.height];
+        }""") for s in papers]
+
+    def frames():
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+
+    frames()
+    original = coordinates()
+    for spans, scale in [([80, 110, 140], 1.75), ([140, 115, 80], 1)]:
+        page.locator(views).nth(side).evaluate("""(view, spans) => {
+            const r = view.getBoundingClientRect();
+            function send(type, span) {
+                const e = new Event(type, {bubbles:true, cancelable:true});
+                const touches = [-1,1].map(d=>({
+                    clientX:r.left + r.width*.38 + d*span/2,
+                    clientY:r.top + r.height*.43
+                }));
+                Object.assign(e, {touches: span ? touches : [], changedTouches:touches});
+                view.dispatchEvent(e);
+            }
+            send('touchstart', spans[0]);
+            for(const span of spans.slice(1)) send('touchmove', span);
+            send('touchend', 0);
+        }""", spans)
+        frames()
+        for before, after in zip(original, coordinates()):
+            assert abs(after[0]/before[0] - scale) < .02, (before, after)
+            assert abs(after[2] - before[2]) < .01, (before, after)
+            assert abs(after[1] - before[1]) < .01, (before, after)
+
+
 def verify(browser, files, html):
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.context.set_offline(True)
@@ -54,6 +99,8 @@ def verify(browser, files, html):
     page.locator(".paperView").first.evaluate("v => v.scrollTop=50")
     assert page.locator(".paperView").first.evaluate("v=>v.scrollTop") == 50
     assert abs(page.evaluate("document.body.getBoundingClientRect().top") + offset) < 1
+    check_pinch(page, ".paperView", ["#panes section:first-child canvas",
+                                     "#panes section:last-child canvas"], [50, 100])
     assert not page.is_visible("#magnify")
     page.click("#toggleTools")
     assert page.is_visible("#magnify")
@@ -79,6 +126,15 @@ def verify(browser, files, html):
     assert not page.is_visible("#hitList")
     a, b = [page.locator(book).bounding_box() for book in ("#bookA", "#bookB")]
     assert a["width"] >= 370 and a["height"] >= 330 and b["y"] > a["y"]
+    # The first hit remains selected while we manually read later pages.
+    check_pinch(page, ".book", ['#bookA [data-page="3"]', '#bookB [data-page="3"]'],
+                [85, 85])
+    page.click("#toggleList")
+    page.uncheck("#resultSync")
+    page.click("#toggleList")
+    check_pinch(page, ".book", ['#bookA [data-page="3"]', '#bookB [data-page="2"]'],
+                [70, 125], side=1)
+    assert "1 / 8" in page.inner_text("#hitPosition")
     page.click("#nextHit")
     assert "2 / 8" in page.inner_text("#hitPosition")
     page.click("#toggleList")

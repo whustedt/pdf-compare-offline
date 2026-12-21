@@ -69,7 +69,7 @@ Die automatische Sicherung unter **Speichern & laden → Auf diesem Gerät autom
 
 ### Seiten vergleichen
 
-Auf dem Smartphone kannst du bei Seitenbreite horizontal zur nächsten oder vorherigen Fundstelle wischen. Mit zwei Fingern vergrößerst du beide Originale gemeinsam bis 200 %. In der Detailansicht lädt die App die nächste offene Seite vor und begrenzt die Renderauflösung auf kleinen Bildschirmen. Markierungen nutzen bei OCR die erkannten Wortgrenzen. Bei PDF-Text wird die Position innerhalb eines Textabschnitts aus Zeichenbreiten geschätzt. Bei ungewöhnlichen Schriftarten kann die Markierung abweichen. Fehlen Koordinaten, bleibt soweit möglich die Zeilenmarkierung.
+Auf dem Smartphone kannst du bei Seitenbreite horizontal zur nächsten oder vorherigen Fundstelle wischen. Mit zwei Fingern vergrößerst du beide Originale gemeinsam bis 200 %. Die Stelle zwischen den Fingern bleibt beim Zoomen im Blick. Wenn du getrennt scrollst, behält jedes PDF seine eigene Leseposition. In der Detailansicht lädt die App die nächste offene Seite vor und begrenzt die Renderauflösung auf kleinen Bildschirmen. Markierungen nutzen bei OCR die erkannten Wortgrenzen. Bei PDF-Text wird die Position innerhalb eines Textabschnitts aus Zeichenbreiten geschätzt. Bei ungewöhnlichen Schriftarten kann die Markierung abweichen. Fehlen Koordinaten, bleibt soweit möglich die Zeilenmarkierung.
 
 Auf dem Smartphone stehen die PDFs im Hochformat untereinander und im Querformat nebeneinander. Über **Liste** öffnest du die Kategorien, Kommentare und die Einstellung für synchrones Scrollen. Tippe auf eine Fundstelle, um direkt zu beiden Seiten zurückzukehren. Mit den Pfeilen wechselst du auch bei geschlossener Liste zwischen den Treffern.
 

@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Beim Zoomen mit zwei Fingern bleiben beide PDFs an der aktuellen Leseposition. Das gilt auch beim getrennten Scrollen und in der Detailansicht.
+
 ## PDF Compare Offline 1.4.0
 
 - Die Hintergrundseite bleibt beim Scrollen der Originale stehen. Nach dem Schließen kehrt die Liste zur vorherigen Position zurück.

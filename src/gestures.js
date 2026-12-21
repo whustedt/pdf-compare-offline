@@ -35,6 +35,43 @@ function preloadNext() {
     });
   }, 350);
 }
+// Page labels do not scale. Anchor to the page slot under the pinch, not
+// a fraction of the full scroll height or the currently selected hit.
+function zoomPage(view, y) {
+  if (view.classList.contains('paperView')) return view.firstElementChild;
+  const slots = view.querySelectorAll(':scope > div');
+  let low = 0,
+    high = slots.length - 1;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (slots[mid].getBoundingClientRect().bottom < y) low = mid + 1;
+    else high = mid;
+  }
+  return slots[low];
+}
+function pinchAnchors(views, target, [a, b]) {
+  const active = views.find((v) => v.contains(target)) || views[0];
+  const rect = active.getBoundingClientRect();
+  const x = ((a.clientX + b.clientX) / 2 - rect.left) / rect.width;
+  const y = ((a.clientY + b.clientY) / 2 - rect.top) / rect.height;
+  // Each PDF may be scrolled to a different page. Remember both independently.
+  return views.map((view) => {
+    const frame = view.getBoundingClientRect();
+    const left = frame.left + x * frame.width,
+      top = frame.top + y * frame.height;
+    const page = zoomPage(view, top);
+    const start = page?.getBoundingClientRect();
+    if (!start?.width || !start.height) return null;
+    const u = (left - start.left) / start.width,
+      v = (top - start.top) / start.height;
+    return () => {
+      const current = page.getBoundingClientRect();
+      view.scrollLeft += current.left + current.width * u - left;
+      view.scrollTop += current.top + current.height * v - top;
+    };
+  });
+}
+
 // Leave one-finger scrolling to the browser. Pinching scales both documents.
 function gestures(el, detailView) {
   let start, pinch;
@@ -52,6 +89,11 @@ function gestures(el, detailView) {
         e.touches.length === 2
           ? {
               span: distance(e.touches),
+              anchors: pinchAnchors(
+                detailView ? panels.map((p) => p.view) : books,
+                e.target,
+                e.touches,
+              ),
               zoom: detailView ? parseInt($('magnify').value) : bookZoom,
             }
           : null;
@@ -84,15 +126,14 @@ function gestures(el, detailView) {
           option.textContent = zoomValue + ' %';
           option.selected = true;
         }
-        centerPanes();
       } else {
         bookZoom = zoomValue;
-        for (const b of books) {
+        for (const b of books)
           b.style.setProperty('--book-width', bookZoom + '%');
-          b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2;
-        }
-        if (activeHit) selectHit(activeHit);
       }
+      for (const restore of pinch.anchors) restore?.();
+      if (detailView) pinScroll();
+      else pinBooks();
     },
     { passive: false },
   );
