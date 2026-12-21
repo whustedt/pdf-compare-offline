@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Die Namenssuche lässt Anreden und Titel stehen. Telefon- und Adressregeln überspringen erkannte Datumsangaben.
+- Jeder neue erfolgreich geprüfte PR-Stand erhält einen eigenen Downloadkommentar.
+
 - Die Darstellung folgt der Geräteeinstellung. Hell und Dunkel bleiben manuell wählbar.
 - PDF-Schwärzung startet mit Scrollen, Seitenhöhe und Durchsehen. Die Namenssuche bietet einen vorsichtigen und einen erweiterten Modus.
 - Schwärzungsrechtecke außerhalb des sichtbaren Seitenbereichs verändern beim Export keine anderen Bildpunkte.

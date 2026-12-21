@@ -11,6 +11,8 @@ const cleanPixels = runInNewContext(
 async function check(marks, black, height = 4) {
   const width = 10;
   const samples = new Uint8ClampedArray(width * height * 4).fill(255);
+  // Grey source pixels make both black PDF masks and white OCR masks observable.
+  for (let i = 0; i < samples.length; i += 4) samples.fill(128, i, i + 3);
   const context = {
     getImageData(x, y, w, h) {
       return { data: samples.slice(y * width * 4, (y + h) * width * 4) };
@@ -26,10 +28,10 @@ async function check(marks, black, height = 4) {
   const rgb = inflateSync(await blob.arrayBuffer());
   assert.equal(rgb.length, width * height * 3);
   for (let i = 0; i < width * height; i++) {
-    const expected = black(i % width, Math.floor(i / width)) ? 0 : 255;
+    const covered = black(i % width, Math.floor(i / width));
     for (let c = 0; c < 3; c++) {
-      assert.equal(rgb[3 * i + c], expected, 'PDF pixel ' + i);
-      assert.equal(samples[4 * i + c], expected, 'OCR pixel ' + i);
+      assert.equal(rgb[3 * i + c], covered ? 0 : 128, 'PDF pixel ' + i);
+      assert.equal(samples[4 * i + c], covered ? 255 : 128, 'OCR pixel ' + i);
     }
     assert.equal(samples[4 * i + 3], 255);
   }

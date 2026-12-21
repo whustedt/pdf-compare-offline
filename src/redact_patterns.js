@@ -7,14 +7,22 @@ const nonPersonalExpressions = [
   /(?<!\p{L})(?:Vielen\s+(?:herzlichen\s+)?Dank|Herzlichen\s+Dank|Besten\s+Dank|(?:Liebe|Viele|Beste|Freundliche|Herzliche)\s+Grüße)(?!\p{L})/giu,
   /(?<!\p{L})(?:(?:(?:Grundstücks|Wohnungs)?Eigentümer|(?:Ver)?Mieter)(?:in(?:nen)?|n|s)?|(?:Kolleg|Kund)(?:en|innen)|Damen|Herren)(?!\p{L})/giu,
 ];
+// Keep offsets aligned with the OCR and PDF word spans, including when a
+// date is split across words or a telephone number follows it on the same line.
+function blankMatch(value) {
+  return '#'.repeat(value.length);
+}
+const datePattern =
+  /\b(?:(?:0?[1-9]|[12]\d|3[01])\s*[./-]\s*(?:0?[1-9]|1[0-2])\s*[./-]\s*(?:\d{4}|\d{2})|\d{4}\s*-\s*(?:0[1-9]|1[0-2])\s*-\s*(?:0[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])\s*\.\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+\d{4})\b/giu;
+const nameContext =
+  /^(?:Sehr|geehrte[rns]?|Liebe[rns]?|Hallo|Frau|Herrn?|Frl|Hr|Mme|Mr|Mrs|Ms|Prof|Dr|med|jur|Nachname|Vorname|Name|Ansprechpartner(?:in)?|Patient(?:in)?|Bearbeiter(?:in)?|Unterschrift)[.:,]?$/iu;
 function personalText(text) {
   for (const expression of nonPersonalExpressions)
-    text = text.replace(expression, (phrase) => '#'.repeat(phrase.length));
+    text = text.replace(expression, blankMatch);
   return text;
 }
 const redactionPatterns = {
-  // Only the captured name, never a title, field label or greeting, can
-  // justify marking a later stand-alone occurrence.
+  // The final capture is the name. The prefix provides context only.
   people: [
     /\b(?:(?:Sehr geehrte[rns]?|Liebe[rns]?|Hallo)\s+)?(?:(?:Frau|Herrn?|Frl\.?|Hr\.?|Mme\.?|Mr\.?|Mrs\.?|Ms\.?|Prof\.?|Dr\.?|med\.?|jur\.?)\s+){1,4}((?:(?:von|van|de|zu|der)\s+){0,2}\p{Lu}[\p{L}’'-]+(?:\s+(?:(?:von|van|de|zu|der)\s+){0,2}\p{Lu}[\p{L}’'-]+){0,2})/gu,
     /\b(?:Liebe[rns]?|Hallo)\s+(?!(?:Frau|Herrn?|Prof|Dr)\b)(\p{Lu}[\p{L}’'-]+(?:\s+\p{Lu}[\p{L}’'-]+)?)/gu,
@@ -35,16 +43,14 @@ const redactionPatterns = {
     /(?:\p{Lu}[\p{L}.’'-]*\s+){1,3}(?:Straße|Strasse|Str\.?|Weg|Platz|Allee|Ring|Gasse|Damm)\s*\d{1,5}(?:\s?[a-zA-Z]\b)?(?:\s*[-/]\s*\d+[a-zA-Z]?)?/gu,
     /[\p{L}’'-]+(?:straße|strasse|str\.?|weg|platz|allee|ring|damm|gasse|ufer|markt|chaussee|steig|stieg|pfad|wall|graben|höhe|berg|hof|promenade|park|kai)\s*\d{1,5}(?:\s?[a-z]\b)?(?:\s*[-/]\s*\d+[a-z]?)?/giu,
     /\b(?:Am|Im|An der|Auf dem|Zum|Zur|Unter den)\s+(?!(?:Jahr|Jahre|Monat|Quartal)\b)(?:\p{Lu}[\p{L}-]+\s+){1,4}\d{1,5}[a-zA-Z]?\b/gu,
-    /\b(?:[DA]|CH)?-?\d{4,5}\s+\p{Lu}[\p{L}.-]+(?:\s+(?:am|an|der|im|\p{Lu}[\p{L}.-]+)){0,3}/gu,
+    /\b(?:[DA]|CH)?-?\d{4,5}\s+(?!(?:Deutsche|Betrag)\b)\p{Lu}[\p{L}.-]+(?:\s+(?!(?:Deutsche|Betrag)\b)(?:am|an|der|im|\p{Lu}[\p{L}.-]+)){0,3}/gu,
     /\bPostfach\s*[\d ]{3,12}/giu,
   ],
   phone: [
     /(?:\+\s?\d{1,3}|00\d{1,3}|\b0\d{1,5}|\b(?:Tel(?:efon)?|Mobil|Fax|Handy)[.: ]+)(?:[\s()/.-]*\d){6,15}\b/giu,
   ],
   iban: [/\b[A-Z]{2}\s*\d{2}(?:\s?[\dA-Z]){11,30}\b/gu],
-  date: [
-    /\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d\d-\d\d|\d{1,2}\.\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+\d{4})\b/giu,
-  ],
+  date: [datePattern],
 };
 function patternMatches(pages, enabled) {
   const hits = new Set();
@@ -58,7 +64,12 @@ function patternMatches(pages, enabled) {
       text += word.text.normalize('NFKC') + ' ';
       return { word, start, end: text.length - 1 };
     });
-    const candidates = enabled.includes('people') ? personalText(text) : text;
+    // A date resembles a local phone number and its year can look like
+    // a postcode. Only the date rule should act on it. Keep email intact.
+    const withoutDates = text.replace(datePattern, blankMatch);
+    const candidates = enabled.includes('people')
+      ? personalText(withoutDates)
+      : withoutDates;
     if (candidates !== text) {
       for (const { word, start, end } of spans) {
         if (candidates.slice(start, end) !== text.slice(start, end))
@@ -66,30 +77,34 @@ function patternMatches(pages, enabled) {
       }
     }
     for (const category of enabled) {
-      let input = text;
+      let input =
+        category === 'date' || category === 'email' ? text : withoutDates;
       if (category === 'people' || category === 'peopleExtra') {
         input = candidates;
         if (category === 'peopleExtra') {
           input = input.replace(
             /\b(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Eines|Einem|Einen|Sie|Wir|Ich|Ihr(?:e|en|em|er|es)?|Unser(?:e|en|em|er|es)?|Im|Am|Bei|Zum|Zur|Mit|Für|Von|An|In|Auf|Bitte|Diese[rnms]?|Kein[enrms]*)\b/gu,
-            (word) => '#'.repeat(word.length),
+            blankMatch,
           );
         }
       }
       for (const rule of redactionPatterns[category]) {
         let i = 0;
         for (const m of input.matchAll(rule)) {
-          while (spans[i].end <= m.index) i++;
-          for (
-            let j = i;
-            j < spans.length && spans[j].start < m.index + m[0].length;
-            j++
-          ) {
+          const end = m.index + m[0].length;
+          const start = category === 'people' ? end - m[1].length : m.index;
+          while (spans[i].end <= start) i++;
+          for (let j = i; j < spans.length && spans[j].start < end; j++) {
             const word = spans[j].word;
+            if (
+              (category === 'people' || category === 'peopleExtra') &&
+              (nameContext.test(word.text) ||
+                /^(?:Deutsche|Betrag)[:.,]?$/iu.test(word.text))
+            )
+              continue;
             hits.add(word);
             if (
               category === 'people' &&
-              spans[j].start >= m.index + m[0].length - m[1].length &&
               /^\p{Lu}[\p{L}’'-]{2,}[.,:]?$/u.test(word.text)
             ) {
               names.add(word.text.replace(/[.,:]$/, ''));

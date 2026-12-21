@@ -71,10 +71,9 @@ async function cleanPixels(canvas, marks) {
         ) {
           const start = (y - row) * width;
           rgb.fill(0, 3 * (start + left), 3 * (start + right));
-          for (let i = 4 * (start + left); i < 4 * (start + right); i += 4) {
-            rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
-            rgba[i + 3] = 255;
-          }
+          // Erase the same pixels to white on the OCR input. A black bar
+          // can otherwise merge with the last word of the salutation.
+          rgba.fill(255, 4 * (start + left), 4 * (start + right));
         }
       }
       ctx.putImageData(strip, 0, row);

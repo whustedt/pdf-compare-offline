@@ -26,9 +26,9 @@ Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/ht
 
 Unter **Automatik & Liste** lassen sich sechs Suchregeln einzeln oder mit **Alle wählen** aktivieren. Sie sind anfangs ausgeschaltet. **Speichern & anwenden** markiert die Treffer auf allen Seiten und merkt sich die Auswahl für die nächste PDF.
 
-- **Namen & Anreden** startet mit **Vorsichtig**, auch bei bisher gespeicherter Namenssuche. Diese Einstellung sucht nach persönlichen Anreden wie „Frau Müller“, Titeln und beschrifteten Namensfeldern. Sie markiert auch wiederkehrende Namensbestandteile aus diesen Treffern. **Erweitert** sucht zusätzlich nach frei stehenden Namen wie „Max Mustermann“. Solche Treffer lösen keine Suche nach einzelnen Bestandteilen auf anderen Seiten aus. Beide Modi lassen typische Grußformeln wie „Guten Morgen“, „Vielen Dank“ und Rollenbezeichnungen wie „Grundstückseigentümer“ aus. Die eigene Begriffsliste gilt unabhängig davon.
+- **Namen & Anreden** startet mit **Vorsichtig**, auch bei bisher gespeicherter Namenssuche. Anreden, Titel und Feldbezeichnungen helfen dabei, Namen zu erkennen. In „Sehr geehrter Herr Meier“ wird nur „Meier“ markiert. Wiederkehrende Namensbestandteile aus solchen Treffern werden ebenfalls markiert. **Erweitert** sucht zusätzlich nach frei stehenden Namen wie „Max Mustermann“. Solche Treffer lösen keine Suche nach einzelnen Bestandteilen auf anderen Seiten aus. Beide Modi lassen typische Grußformeln wie „Guten Morgen“, „Vielen Dank“ und Rollenbezeichnungen wie „Grundstückseigentümer“ aus. Die eigene Begriffsliste gilt unabhängig davon.
 - **Anschriften** sucht nach deutschen Straßenbezeichnungen mit Hausnummer, Postfächern und Postleitzahlen mit Ort.
-- **E-Mail-Adressen**, **Telefonnummern**, **IBAN** und **Datumsangaben** erfassen typische Schreibweisen.
+- **E-Mail-Adressen**, **Telefonnummern**, **IBAN** und **Datumsangaben** erfassen typische Schreibweisen. Bei ausgeschalteten **Datumsangaben** bleiben erkannte Datumswerte wie „01.07.2025“ von der Telefon- und Adresssuche ausgenommen. Eigene Suchbegriffe und manuelle Markierungen gelten weiterhin.
 
 **Die Automatik garantiert keine Anonymisierung.** Einzelne Namen, ungewöhnliche Schreibweisen, Zeilenumbrüche und OCR-Fehler können Treffer verhindern. Auch gewöhnliche deutsche Substantive können als Namen markiert werden. Ergänze bekannte Werte in der Begriffsliste, jeweils einen pro Zeile. Die Suche ignoriert Leerraum und Großschreibung, behandelt ß wie ss und markiert auch bei Teiltreffern ganze Wörter. Sie sucht innerhalb jeder Seite.
 
@@ -49,7 +49,7 @@ PDF 1.7 definiert mit `/Redact` eine Annotation für die *vorgesehene* Schwärzu
 
 Der Export rendert die sichtbaren Seiten mit bis zu 216 dpi, sechs Millionen Pixeln und 5.000 Pixeln pro Kante. Er überschreibt die markierten Bildpunkte vor der verlustfreien Komprimierung. Originalobjekte, Text- und OCR-Schichten, Vektoren, Ebenen, Links, Metadaten, Kommentare, Anhänge, Formulare, Skripte und frühere Fassungen werden nicht übernommen. Signaturen und Passwortschutz entfallen. Große Bilddateien können die Speichergrenzen des Geräts erreichen.
 
-Standardmäßig liest eine neue lokale OCR ausschließlich die **bereits geschwärzten** Bilder. Sie schreibt die erkannten Wörter als unsichtbare, durchsuchbare Textebene und lässt Wörter mit Überschneidungen zu Markierungen aus. Damit können auch Dienste Text auslesen, die reine Seitenbilder nicht verarbeiten. Lesefehler, fehlende Wörter und eine abweichende Lesereihenfolge sind möglich. Ohne **Durchsuchbare Kopie** erhältst du reine Seitenbilder. Vor einem Upload sowohl das sichtbare Ergebnis als auch den extrahierten Text auf vertrauliche Angaben und indirekte Identifikatoren prüfen. Die Anwendung lädt selbst nichts hoch.
+Standardmäßig liest eine neue lokale OCR ausschließlich die **bereits bereinigten** Bilder. Die markierten Bereiche sind in der PDF schwarz und im Eingabebild der OCR weiß. So kann die OCR benachbarte Wörter besser erkennen. Sie schreibt die erkannten Wörter als unsichtbare, durchsuchbare Textebene und lässt Wörter mit Überschneidungen zu Markierungen aus. Damit können auch Dienste Text auslesen, die reine Seitenbilder nicht verarbeiten. Lesefehler, fehlende Wörter und eine abweichende Lesereihenfolge sind möglich. Ohne **Durchsuchbare Kopie** erhältst du reine Seitenbilder. Vor einem Upload sowohl das sichtbare Ergebnis als auch den extrahierten Text auf vertrauliche Angaben und indirekte Identifikatoren prüfen. Die Anwendung lädt selbst nichts hoch.
 
 ## Textquelle auswählen
 
@@ -165,7 +165,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 
 ## Test und Laufzeitvergleich
 
-Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `node tests/redaction_pixels.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
+Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `node tests/redaction_pixels.mjs`, `python tests/preview_link.py` (mit Bash und jq), `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
 
 Die Browsertests prüfen auch Änderungen in Spalten, Zahlen und Verneinungen, manuelle Randfilter, leere Seiten, geschützte und beschädigte PDFs, Bewertung und Projektimport, Seitenzuordnung sowie OCR-Abbruch und Fortsetzung.
 
@@ -192,7 +192,7 @@ Beispiel aus einem Chromium-Test unter Linux mit diesem Datensatz. Seriell dauer
 
 Der Workflow speichert zusätzlich Screenshots synthetischer Testdokumente und Laufzeit- und Speichermesswerte in einem separaten ZIP. Der Chromium-Test vergleicht zwei Tabellen-PDFs mit je 80 Seiten und prüft das Zeitlimit von 90 Sekunden und den gemeldeten JavaScript-Heap unter 512 MiB. Dieser Wert erfasst nur einen Teil des Browser-Speicherverbrauchs.
 
-Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Bei neuen erfolgreichen Testläufen wird der Link im Kommentar aktualisiert. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
+Nach erfolgreichen Tests erscheint bei Pull Requests aus diesem Repository ein Kommentar mit dem Download für den geprüften Commit. Bei GitHub anmelden, ZIP entpacken und die HTML-Datei öffnen. Für jeden neuen, erfolgreich geprüften PR-Stand erscheint ein eigener Kommentar. Ein erneuter Lauf für denselben Commit aktualisiert dessen Kommentar. Überholte Läufe überspringen das Kommentieren. Prüfe bei weiteren Änderungen die angegebene Commit-ID.
 
 Auch bei Forks und Dependabot liegt das ZIP unter **Checks → test → Summary → Artifacts**. Dort erscheint aus Berechtigungsgründen kein automatischer PR-Kommentar. Die Testpakete bleiben 14 Tage verfügbar.
 

@@ -10,7 +10,11 @@ function marked(rule, text) {
   const words = text.split(' ').map((text) => ({ text, y: 0, h: 1 }));
   const hits = match(
     [words],
-    rule === 'extended' ? ['people', 'peopleExtra'] : [rule],
+    Array.isArray(rule)
+      ? rule
+      : rule === 'extended'
+        ? ['people', 'peopleExtra']
+        : [rule],
   );
   return words
     .filter((w) => hits.has(w))
@@ -19,15 +23,11 @@ function marked(rule, text) {
 }
 for (const [rule, input, expected] of [
   ['people', 'Der Vertrag gilt bis Dezember.', ''],
-  ['people', 'Frau Leser und Herr Kunde', 'Frau Leser Herr Kunde'],
-  ['people', 'Bitte senden Sie Ihre Nachricht an Frau Müller.', 'Frau Müller.'],
-  [
-    'people',
-    'Sehr geehrter Herr Max von Mustermann,',
-    'Sehr geehrter Herr Max von Mustermann,',
-  ],
+  ['people', 'Frau Leser und Herr Kunde', 'Leser Kunde'],
+  ['people', 'Bitte senden Sie Ihre Nachricht an Frau Müller.', 'Müller.'],
+  ['people', 'Sehr geehrter Herr Max von Mustermann,', 'Max von Mustermann,'],
   ['people', 'Max Müller und Helga Zimmermann', ''],
-  ['people', 'Ansprechpartnerin: Eva Meyer', 'Ansprechpartnerin: Eva Meyer'],
+  ['people', 'Ansprechpartnerin: Eva Meyer', 'Eva Meyer'],
   [
     'extended',
     'Max Müller und Helga Zimmermann',
@@ -56,6 +56,17 @@ for (const [rule, input, expected] of [
 ])
   assert.equal(marked(rule, input), expected, input);
 for (const rule of ['people', 'extended']) {
+  for (const [text, expected] of [
+    ['Sehr geehrter Herr Meier', 'Meier'],
+    ['Sehr geehrte Frau Dr. Anna Meier,', 'Anna Meier,'],
+    ['Liebe Eva', 'Eva'],
+    ['Hallo Frau Meier', 'Meier'],
+    ['Name: Herr Meier', 'Meier'],
+    ['Sehr geehrter Herr Meier Betrag', 'Meier'],
+    ['Hallo Max Meier, vielen Dank!', 'Max Meier,'],
+    ['Herr Meier und Meier', 'Meier Meier'],
+  ])
+    assert.equal(marked(rule, text), expected, rule + ' ' + text);
   for (const phrase of [
     'Guten Morgen',
     'GUTEN MORGEN!',
@@ -76,13 +87,43 @@ for (const rule of ['people', 'extended']) {
   }
   assert.equal(
     marked(rule, 'Guten Morgen Frau Dr. Erika Müller,'),
-    'Frau Dr. Erika Müller,',
+    'Erika Müller,',
   );
-  assert.equal(marked(rule, 'Vielen Dank, Herr Schmidt!'), 'Herr Schmidt!');
+  assert.equal(marked(rule, 'Vielen Dank, Herr Schmidt!'), 'Schmidt!');
   assert.equal(
     marked(rule, 'Frau Muster und Muster sowie Frau'),
-    'Frau Muster Muster',
+    'Muster Muster',
   );
-  assert.equal(marked(rule, 'Herr Morgen sagt Guten Morgen'), 'Herr Morgen');
+  assert.equal(marked(rule, 'Herr Morgen sagt Guten Morgen'), 'Morgen');
 }
+const exceptDates = ['people', 'address', 'email', 'phone', 'iban'];
+for (const date of [
+  '01.07.2025',
+  '01. 07. 2025',
+  '01 . 07 . 2025',
+  '01/07/2025',
+  '01-07-2025',
+  '2025-07-01',
+  '1. Juli 2025',
+  '01.07.25',
+]) {
+  for (const trailing of ['Betrag', 'Deutsche Bank', 'Deutsche', 'Berlin']) {
+    const text = date + ' ' + trailing;
+    assert.equal(marked(exceptDates, text), '', text);
+    assert.equal(marked([...exceptDates, 'date'], text), date, text);
+  }
+}
+for (const [text, expected] of [
+  ['01.07.2025 030 12345678', '030 12345678'],
+  ['Tel. 030123456 01.07.2025', 'Tel. 030123456'],
+  ['01.07.2025 10115 Berlin Deutsche Bank', '10115 Berlin'],
+  ['10115 Berlin Betrag 01.07.2025', '10115 Berlin'],
+  ['2025 Betrag', ''],
+  ['01.07.2025 Sehr geehrter Herr Meier', 'Meier'],
+  ['01.07.2025@example.org', '01.07.2025@example.org'],
+  ['030.123.4567', '030.123.4567'],
+  ['Deutsche Straße 2', 'Deutsche Straße 2'],
+  ['Deutsche Bank Betrag 01.07.2025', ''],
+])
+  assert.equal(marked(exceptDates, text), expected, text);
 console.log('Redaction rule examples verified.');

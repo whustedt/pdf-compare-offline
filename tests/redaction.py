@@ -295,7 +295,7 @@ def name_modes(browser, folder):
     tab.click("#redact")
     tab.select_option("#redSource", "pdf")
     tab.set_input_files("#redFile", path)
-    expect(loc("#redCount")).to_have_text("2 markiert")
+    expect(loc("#redCount")).to_have_text("1 markiert")
     expect(loc("html")).to_have_class("dark")
     colors = loc("#redTools [data-mode]").evaluate_all(
         "buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor)")
@@ -305,7 +305,7 @@ def name_modes(browser, folder):
     expect(loc("#redNameMode")).to_have_value("context")
     tab.select_option("#redNameMode", "extended")
     tab.click("#redApply")
-    expect(loc("#redCount")).to_have_text("4 markiert")
+    expect(loc("#redCount")).to_have_text("3 markiert")
     tab.uncheck("#redReview")
     tab.select_option("#redFit", "width")
     tab.click('[data-mode="text"]')
@@ -313,7 +313,7 @@ def name_modes(browser, folder):
     tab.click("#redClose")
     tab.click("#redact")
     tab.set_input_files("#redFile", path)
-    expect(loc("#redCount")).to_have_text("4 markiert")
+    expect(loc("#redCount")).to_have_text("3 markiert")
     expect(loc("#redFit")).to_have_value("height")
     expect(loc("#redReview")).to_be_checked()
     expect(loc('[data-mode="move"]')).to_have_attribute("aria-pressed", "true")
@@ -328,6 +328,66 @@ def name_modes(browser, folder):
     tab.select_option("#redSource", "pdf")
     tab.set_input_files("#redFile", path)
     expect(loc("#redCount")).to_have_text("0 markiert")
+    tab.close()
+
+
+def rule_interactions(browser, folder, method):
+    """Check all rules together with a date next to German column headings."""
+    path = folder / "letter.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=520, height=640)
+        for i, line in enumerate(["Sehr geehrter Herr Meier", "01.07.2025 Deutsche Bank",
+                                  "01.07.2025 Betrag", "Telefon 030 12345678"]):
+            page.insert_text((37, 80 + i * 106), line, fontsize=23)
+        doc.save(path)
+    tab = browser.new_page()
+    tab.context.set_offline(True)
+    tab.goto(APP.as_uri())
+    loc = tab.locator
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.click("#redList")
+    tab.click("#redToggleRules")
+    expect(loc("#redNameMode")).to_have_value("context")
+    date = loc('#redPatterns [value="date"]')
+    date.uncheck()
+    tab.click("#redApply")
+    tab.select_option("#redSource", method)
+    tab.set_input_files("#redFile", path)
+    loc(".redPaper canvas").wait_for()
+
+    def check_words(dates):
+        boxes = loc(".redPaper div").evaluate_all("""els=>els.map(e=>
+            ['left','top','width','height'].map(k=>parseFloat(e.style[k])/100))""")
+        expected = {"Meier", "Telefon", "030", "12345678"}
+        if dates:
+            expected.add("01.07.2025")
+        with pymupdf.open(path) as original:
+            for x0,y0,x1,y1,word,*_ in original[0].get_text("words"):
+                hit = any(x <= (x0+x1)/1040 <= x+w and y <= (y0+y1)/1280 <= y+h
+                          for x,y,w,h in boxes)
+                assert hit == (word in expected), (word, dates, boxes)
+
+    check_words(False)
+    for selected in (True, False):
+        tab.click("#redList")
+        date.set_checked(selected)
+        tab.click("#redApply")
+        check_words(selected)
+    if method == "ocr":
+        tab.click("#redExport")
+        tab.click("#redSave")
+        with tab.expect_download() as save:
+            tab.click("#redDownload")
+        with pymupdf.open(save.value.path()) as result:
+            text = result[0].get_text()
+            assert "Sehr geehrter Herr" in text and "Meier" not in text, text
+            assert "Deutsche" in text and "Betrag" in text and text.count("01.07.2025") == 2, text
+            assert "12345678" not in text
+    tab.click("#redList")
+    tab.fill("#redTerms", "01.07.2025")
+    tab.click("#redApply")
+    check_words(True)
     tab.close()
 
 
@@ -366,14 +426,15 @@ def patterns(browser, folder):
     tab.select_option("#redSource", "pdf")
     tab.set_input_files("#redFile", path)
     loc(".redPaper canvas").wait_for()
-    # Check every word covered, including the PDF 1.7 /Redact rectangle.
+    # Titles and greetings stay visible. The PDF 1.7 /Redact is applied.
     marks = loc(".redPaper div").evaluate_all("""els=>els.map(e=>
        ['left','top','width','height'].map(k=>parseFloat(e.style[k])/100))""")
     with pymupdf.open(path) as original:
         for x0,y0,x1,y1,word,*_ in original[0].get_text("words"):
             hit = any(x <= (x0+x1)/860 <= x+w and y <= (y0+y1)/1080 <= y+h
                       for x,y,w,h in marks)
-            assert hit == (y0 < 450), (word, hit, marks)
+            expected = y0 < 450 and word not in {"Sehr", "geehrte", "Frau", "Dr."}
+            assert hit == expected, (word, hit, marks)
     tab.click("#redExport")
     tab.click("#redSave")
     with tab.expect_download() as save:
@@ -385,7 +446,10 @@ def patterns(browser, folder):
             assert secret not in extracted
         assert not list(result[0].annots())
         image = pymupdf.Pixmap(result, result[0].get_images()[0][0])
-        assert all(image.pixel(110, 3*(40+48*i)) == (0,0,0) for i in range(len(rows)))
+        assert all(image.pixel(110, 3*(40+48*i)) == (0,0,0) for i in range(1,len(rows)))
+        assert any(image.pixel(x, 3*40) != (0,0,0) for x in range(100, 160))
+        name = pymupdf.get_text_length("Sehr geehrte Frau Dr. ", fontsize=18)
+        assert image.pixel(int(3*(30+name+10)), 3*40) == (0,0,0)
     expect(loc("#redOpen")).to_have_attribute("target", "_blank")
     # Headless browsers can download PDFs instead of displaying them.
     # Check that both actions point to the exact same sanitised PDF.
@@ -401,6 +465,8 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
         name_modes(browser, Path(folder))
         gestures(browser, Path(folder))
+        for method in ("pdf", "ocr"):
+            rule_interactions(browser, Path(folder), method)
         patterns(browser, Path(folder))
         run(browser, source)
         scan(browser, Path(folder))
