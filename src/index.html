@@ -493,6 +493,7 @@
     <div id="bar">
       <button id="content" class="active">Inhalt</button>
       <button id="visual">Seitenbild</button>
+      <button id="redact">PDF schwärzen</button>
       <button
         hidden
         id="saveMenu"
@@ -1843,10 +1844,196 @@
       </div>
       <div id="printBody"></div>
     </section>
+    <style>
+      #redact::before {
+        content: '';
+        display: inline-block;
+        width: 15px;
+        height: 8px;
+        background: currentColor;
+        margin-right: 7px;
+      }
+      #redactor[open] {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+      }
+      #redactor.editing {
+        width: 98vw;
+        max-width: 98vw;
+        height: 96vh;
+        height: 96dvh;
+        max-height: 96dvh;
+        overflow: hidden;
+      }
+      .redactDialog :is(button,select,a,input[type=number]) {
+        min-height: 44px;
+        padding: 6px 10px;
+      }
+      .redactDialog :is(input,textarea,select) { font-size: 16px }
+      .redactDialog h2 { margin: 0 auto 0 0 }
+      #redHead, #redTools, #redBottom { padding: 8px 14px }
+      #redStart { padding: 0 20px 20px }
+      #redStart label { margin: 14px 0 }
+      #redStart button { width: 100% }
+      #redTools { border-top: 1px solid #8797ad55 }
+      #redTools .row + .row { margin-left: auto }
+      #redTools button { min-width: 44px }
+      #redNum { width: 4em; text-align:center; appearance: textfield }
+      #redNum::-webkit-inner-spin-button { appearance: none }
+      #redView {
+        flex: 1;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 12px;
+        background: #dce3ee;
+      }
+      html.dark #redView { background: #101927 }
+      #redPaper {
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 3px 14px #25395722;
+        max-width: none;
+        margin: auto;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #redPaper[data-tool=text] { touch-action: none; cursor: text }
+      #redPaper[data-tool=area] { touch-action: none; cursor: crosshair }
+      #redCanvas { width: 100%; pointer-events: none }
+      #redPaper div {
+        position: absolute;
+        background: #000;
+        pointer-events: none;
+      }
+      #redPaper.review div { background:#df34464a; outline:1px solid #ca2638 }
+      #redPaper div.draft { background:#365dfa55; outline:1px solid #3053d3 }
+      #redDownload { display: inline-flex; align-items: center; color: inherit }
+      #redStatus { flex: 1 1 220px; overflow-wrap: anywhere }
+      #redTerms { width:100%; resize:vertical; padding:10px; font-family:inherit }
+      #redSelected { max-height: 25vh; overflow:auto; overflow-wrap:anywhere }
+      #redChoice button { width:100%; margin-top:6px }
+      #redStorage { display:block; margin-bottom:10px }
+      @media(max-width: 850px), (max-height: 520px) {
+        #redactor.editing {
+          width:100vw; max-width:100vw; height:100dvh; max-height:100dvh;
+          border-radius:0;
+        }
+        #redHead,#redTools,#redBottom { padding:4px 6px; gap:4px }
+        #redHead h2 { font-size:16px }
+        #redactor :is(button,input[type=number]) { padding:4px 6px }
+        #redTools .row { gap:3px; justify-content:center }
+        #redTools .row + .row { margin-left:0 }
+        #redTools { justify-content:space-evenly }
+        #redStatus { font-size:12px; line-height:1.3; flex-basis:160px }
+        #redView { padding:6px }
+      }
+      @media(max-height:520px) and (min-width:600px) {
+        #redactor.editing h2 { display:none }
+        #redTools { flex-wrap:nowrap }
+        #redTools .row { flex-wrap:nowrap }
+      }
+    </style>
+    <dialog id="redactor" class="redactDialog" aria-labelledby="redTitle">
+      <div id="redHead" class="row">
+        <h2 id="redTitle">PDF schwärzen</h2>
+        <button id="redList">Begriffsliste</button>
+        <button id="redClose">Schließen</button>
+      </div>
+      <div id="redStart">
+        <p>Öffne eine einzelne PDF. Einträge aus deiner Begriffsliste werden
+          auf allen Seiten automatisch markiert.</p>
+        <p>Prüfe jede Seite. Die Suche kann Text übersehen oder ungenau
+          platzieren. Mit „Bereich“ kannst du auch Bilder und Scans schwärzen.</p>
+        <label>Textquelle
+          <select id="redSource">
+            <option value="pdf">PDF-Text</option>
+            <option value="ocr">Bild lesen (OCR · Deutsch)</option>
+          </select>
+        </label>
+        <button class="active" id="redPick">PDF auswählen</button>
+        <input hidden type="file" id="redFile" accept=".pdf,application/pdf" />
+      </div>
+      <div class="row" id="redTools" hidden>
+        <div class="row">
+          <button data-mode="move">Scrollen</button>
+          <button data-mode="text">Text</button>
+          <button data-mode="area">Bereich</button>
+          <button id="redUndo" aria-label="Rückgängig" title="Rückgängig">↶</button>
+        </div>
+        <div class="row">
+          <button id="redPrev" aria-label="Vorige Seite">‹</button>
+          <input id="redNum" type="number" inputmode="numeric" min="1" aria-label="Seite" />
+          <span id="redTotal"></span>
+          <button id="redNext" aria-label="Nächste Seite">›</button>
+          <button id="redMinus" aria-label="Verkleinern">−</button>
+          <button id="redPlus" aria-label="Vergrößern">+</button>
+        </div>
+      </div>
+      <div id="redView" hidden>
+        <div id="redPaper" data-tool="text"><canvas id="redCanvas"></canvas></div>
+      </div>
+      <div id="redBottom" class="row">
+        <span id="redStatus" role="status"></span>
+        <a id="redDownload" download="Geschwaerzt.pdf" hidden>Erneut sichern</a>
+        <button id="redStop" hidden>Stoppen</button>
+        <div id="redActions" class="row" hidden>
+          <label><input id="redReview" type="checkbox" />Durchsehen</label>
+          <span id="redCount"></span>
+          <button id="redExport" class="active">Exportieren …</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="redDefaults" class="redactDialog" aria-labelledby="redListTitle">
+      <h2 id="redListTitle">Begriffsliste</h2>
+      <p>Ein Suchbegriff pro Zeile, z. B. Name, Adresse oder E-Mail.
+        Treffer werden als ganze Wörter markiert, auch bei Teiltreffern.
+        Groß- und Kleinschreibung wird ignoriert.</p>
+      <textarea id="redTerms" rows="7" spellcheck="false" autocorrect="off" autocomplete="off"
+        aria-label="Standardbegriffe" placeholder="Erika Musterfrau&#10;Musterstraße 1&#10;erika@example.org"></textarea>
+      <small id="redStorage"></small>
+      <div class="row">
+        <button id="redImport">Liste laden</button>
+        <input type="file" id="redTxt" accept=".txt,text/plain" hidden />
+        <button id="redBackup">Als TXT sichern</button>
+        <button id="redDismiss">Abbrechen</button>
+        <button class="active" id="redApply">Speichern &amp; anwenden</button>
+      </div>
+    </dialog>
+    <dialog id="redChoice" class="redactDialog" aria-labelledby="redSelectionTitle">
+      <h2 id="redSelectionTitle">Text schwärzen</h2>
+      <p id="redSelected"></p>
+      <button id="redOne" class="active">Nur hier schwärzen</button>
+      <button id="redAll">Alle Vorkommen schwärzen</button>
+      <button id="redCancel">Abbrechen</button>
+    </dialog>
+    <dialog id="redConfirm" class="redactDialog" aria-labelledby="redConfirmTitle">
+      <h2 id="redConfirmTitle">Geschwärzte Kopie erstellen</h2>
+      <p id="redSummary"></p>
+      <p>Alle Seiten werden dauerhaft zu Bildern. Text und OCR, Metadaten,
+        Kommentare, Formulare, Anhänge, Ebenen und Signaturen entfallen.
+        Die Kopie hat keinen Passwortschutz. Das Original bleibt unverändert.</p>
+      <p>Entfernte Annotationen können zuvor verdeckten Text freilegen. Prüfe alle Seiten und die fertige PDF vor der Weitergabe. Auch
+        bei „Alle Vorkommen“ können Treffer fehlen oder unvollständig sein.</p>
+      <div class="row">
+        <button id="redBack">Zurück</button>
+        <button class="active" id="redSave">PDF erstellen</button>
+      </div>
+    </dialog>
     <dialog id="info">
       <form method="dialog">
         <button style="float: right">Schließen</button>
       </form>
+      <h2>PDF schwärzen</h2>
+      <p>
+        Öffne eine einzelne PDF über „PDF schwärzen“. Bei Scans vor dem
+        Öffnen OCR wählen. Tippe auf ein Wort oder ziehe über mehrere Wörter.
+        Ziehe mit „Bereich“ ein Rechteck über Bilder und Textreste.
+        Mit „Scrollen“ verschiebst du die Seite und kannst Markierungen zum
+        Entfernen antippen. „Durchsehen“ zeigt den verdeckten Inhalt.
+        Prüfe vor dem Export jede Seite. Die Kopie enthält nur Seitenbilder.
+      </p>
       <h2>Inhalt vergleichen</h2>
       <p>
         Öffne die beiden PDFs, um den Vergleich zu starten. Unter

@@ -18,6 +18,19 @@ Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. 
 
 Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/html;charset=utf-8;base64,` voranstellen und diese URL in Safari öffnen. Die PDFs erst in der Anwendung auswählen. Für die Projektkennungen steht eine lokale SHA-256-Bibliothek bereit, wenn Safari in diesem Kontext kein Web Crypto anbietet. PDF.js verwendet die kompatible Browserfassung mit ergänzten JavaScript-Funktionen. Bei großen PDFs können Speichergrenzen von iOS die Verarbeitung einschränken.
 
+## Eine einzelne PDF schwärzen
+
+1. **PDF schwärzen** öffnet einen eigenen Arbeitsbereich. A und B bleiben unverändert. Unter **Begriffsliste** einen konkreten Wert pro Zeile eintragen, etwa einen Namen, eine Anschrift oder eine E-Mail-Adresse. **Speichern & anwenden** markiert die Treffer im geöffneten Dokument und beim nächsten Öffnen einer PDF. Zum Löschen die Liste leeren und erneut speichern.
+2. **PDF-Text** nutzt die vorhandene Textschicht. Für Scans oder eine fehlerhafte Textschicht vor der Dateiauswahl **Bild lesen (OCR · Deutsch)** wählen. Bei gemischten Seiten kann die OCR auch Schrift in Bildern erkennen.
+3. Unter **Text** ein Wort antippen oder über mehrere Wörter ziehen. **Nur hier schwärzen** markiert die Auswahl. **Alle Vorkommen schwärzen** sucht auf allen Seiten. Die Suche ignoriert Leerraum und Großschreibung, behandelt ß wie ss und markiert auch bei Teiltreffern ganze Wörter. Sie sucht innerhalb jeder Seite und erkennt personenbezogene Daten nur anhand der eingegebenen Werte.
+4. Mit **Bereich** ein Rechteck aufziehen, auch über Bilder, Unterschriften und Textreste. Über **+** und **−** zoomen, mit **Scrollen** den Ausschnitt verschieben oder eine Markierung zum Entfernen antippen. **↶** macht den letzten manuellen Schritt rückgängig. Eine Änderung der Begriffsliste berechnet die automatischen Markierungen neu und setzt den Rückgängig-Verlauf zurück.
+5. Mit **Durchsehen** die Markierungen durchscheinend anzeigen. Jede Seite prüfen. Wortgrenzen in PDF-Text werden anhand von Schriftmaßen geschätzt. Gerade bei Sonderzeichen, ungewöhnlichen Schriften, Spalten, vertikaler Schrift oder OCR können Stellen fehlen oder unvollständig abgedeckt sein. Im Zweifel einen größeren Bereich markieren.
+6. **Exportieren … → PDF erstellen** erzeugt `Geschwaerzt.pdf`. Wenn der Download nicht startet, **Erneut sichern** antippen. Die exportierte Datei vor dem Weitergeben nochmals öffnen und vollständig kontrollieren. Änderungen gelten nur für diese Kopie.
+
+**Datenschutz.** Der Schwärzungsbereich speichert nur die Begriffsliste dauerhaft im Browser. Sie ist unverschlüsselt. Bei gesperrtem Speicher, insbesondere bei Daten-URLs unter iOS, gilt die Liste nur für diese Sitzung. Mit **Als TXT sichern** und **Liste laden** kannst du sie dauerhaft lokal aufbewahren. Auch diese Datei enthält Klartext. Browserdaten können gelöscht werden und bei lokalen HTML-Dateien vom Dateipfad abhängen.
+
+**Ausgabe.** Die Anwendung rendert die sichtbaren Seiten ohne Annotationen und Formularfelder mit bis zu 216 dpi, sechs Millionen Pixeln und 5.000 Pixeln pro Kante. Bereits im Original überdeckende Annotationen können dadurch zuvor verborgenen Text freilegen. Vorschau und Export verwenden dieselbe Darstellung. Vor der verlustfreien Komprimierung werden die markierten Bildpunkte schwarz gesetzt. Die neue PDF enthält pro Seite nur ein RGB-Bild. Originalobjekte, Text- und OCR-Schichten, Vektoren, Ebenen, Links, Metadaten, Kommentare, Anhänge, Formulare, Skripte und frühere Fassungen werden nicht übernommen. Auch unmarkierter Text ist danach weder durchsuchbar noch barrierefrei auslesbar. Sichtbare Informationen lassen sich erneut per OCR lesen. Signaturen und Passwortschutz entfallen. Große Bilddateien können die Speichergrenzen des Geräts erreichen.
+
 ## Textquelle auswählen
 
 Unter **Einstellungen** findest du Textquelle, Randbereiche und Gruppierung. Für den ersten Vergleich kannst du die Vorgaben beibehalten.
@@ -122,6 +135,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 | `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
 | `src/review.js`, `src/workspace.js` | Prüfhinweise, Filter, Kategorien, lokale Sicherung und Versionswechsel |
 | `src/gestures.js`, `src/print.js` | Touch-Bedienung, Vorladen und PDF-Druckvorschau |
+| `src/redact.js`, `src/redact_pdf.js` | Schwärzungswerkzeuge, Begriffsliste und Export aus bereinigten Bilddaten |
 | `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
@@ -145,7 +159,10 @@ python -m playwright install chromium
 python build.py
 python tests/check.py
 python tests/review.py
+python tests/redaction.py
 ```
+
+`tests/redaction.py` prüft unter anderem die lokale Liste, Touch-Bedienung, OCR und gedrehte Seiten. Der Test untersucht die PDF-Objekte und die dekomprimierten Bildpunkte der heruntergeladenen Kopie.
 
 Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Programmdatei zeigen. Der Test erzeugt zwei vierseitige PDFs mit acht Abweichungen. Er prüft die Detailansicht, das synchronisierte Scrollen und Blättern, das Ignorieren und Wiederherstellen, den Bericht und die Übereinstimmung von OCR-Texten, Positionen und Änderungsbereichen. Die Browserläufe erfolgen offline. Bei zu wenigen Ressourcen meldet der Test, wenn die serielle Verarbeitung zum Einsatz kam.
 
@@ -176,6 +193,7 @@ Ein lokaler Probelauf in der eingerichteten Testumgebung verwendet folgende Befe
 GITHUB_REF="refs/tags/v$(cat VERSION)" python tests/package_check.py
 CHECK_PARALLEL=1 python tests/check.py
 python tests/review.py
+python tests/redaction.py
 ```
 
 Die Anwendung selbst bleibt offline. Das Einrichten des Testsystems und das Veröffentlichen auf GitHub benötigen eine Netzwerkverbindung.

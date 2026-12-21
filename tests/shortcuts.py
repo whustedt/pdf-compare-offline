@@ -77,6 +77,15 @@ def verify(browser, files, html):
     print("Web Crypto available:", available, flush=True)
     if not direct:
         assert not available
+    page.click("#redact")
+    page.click("#redList")
+    expect(page.locator("#redStorage")).to_contain_text("nur für diese Sitzung")
+    page.fill("#redTerms", "Vergütung")
+    page.click("#redApply")
+    page.set_input_files("#redFile", files[0])
+    expect(page.locator("#redCount")).to_have_text("4 markiert")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#redClose")
     assert not page.is_visible("#method")
     page.click("#options")
     page.select_option("#method", "pdf")

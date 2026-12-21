@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Einzelne PDFs lokal schwärzen, mit Textauswahl, Bereichswerkzeug, deutscher OCR und gespeicherter Begriffsliste. Der Export baut die Kopie aus bereinigten Seitenbildern neu auf.
+
 ## PDF Compare Offline 1.4.1
 
 - Beim Zoomen mit zwei Fingern bleiben beide PDFs an der aktuellen Leseposition. Das gilt auch beim getrennten Scrollen und in der Detailansicht.

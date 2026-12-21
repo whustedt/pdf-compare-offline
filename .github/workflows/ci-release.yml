@@ -72,6 +72,8 @@ jobs:
           python -m playwright install --with-deps chromium webkit
       - name: Test offline data URLs in Chromium and WebKit
         run: python tests/shortcuts.py
+      - name: Verify offline PDF redaction and exported pixels
+        run: python tests/redaction.py
       - name: Test offline comparison in Chromium
         env:
           CHECK_PARALLEL: '1'
