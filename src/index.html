@@ -1384,8 +1384,12 @@
       html.dark .book small {
         color: #bccce3;
       }
-      html.dark button:is(:hover, .active, [aria-pressed='true']),
-      html.dark #hitList button[aria-current='true'] {
+      html.dark :is(
+        button:hover,
+        button.active,
+        button[aria-pressed='true'],
+        #hitList button[aria-current='true']
+      ) {
         background: #314b83;
         color: white;
       }

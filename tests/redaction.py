@@ -284,7 +284,7 @@ def name_modes(browser, folder):
                                   "Frau Müller", "Max Mustermann", "Mustermann"]):
             page.insert_text((32, 60 + i * 60), line, fontsize=18)
         doc.save(path)
-    tab = browser.new_page()
+    tab = browser.new_page(color_scheme="dark")
     tab.context.set_offline(True)
     loc = tab.locator
     # Migrate the original rule without enabling the aggressive search.
@@ -296,6 +296,10 @@ def name_modes(browser, folder):
     tab.select_option("#redSource", "pdf")
     tab.set_input_files("#redFile", path)
     expect(loc("#redCount")).to_have_text("2 markiert")
+    expect(loc("html")).to_have_class("dark")
+    colors = loc("#redTools [data-mode]").evaluate_all(
+        "buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor)")
+    assert colors[0] != colors[1] == colors[2], colors
     tab.click("#redList")
     expect(loc("#redPeople")).to_be_checked()
     expect(loc("#redNameMode")).to_have_value("context")
