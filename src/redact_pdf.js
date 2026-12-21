@@ -35,12 +35,22 @@ async function redactionRaster(pg, canvas, pixelLimit = 6000000) {
 async function cleanPixels(canvas, marks) {
   const { width, height } = canvas;
   const ctx = canvas.getContext('2d');
-  const masks = marks.map(({ x, y, w, h }) => ({
-    left: Math.max(0, Math.floor(x * width)),
-    top: Math.max(0, Math.floor(y * height)),
-    right: Math.min(width, Math.ceil((x + w) * width)),
-    bottom: Math.min(height, Math.ceil((y + h) * height)),
-  }));
+  // A negative fill offset is interpreted relative to the end of the strip.
+  // Intersect before rounding so even fractional empty rectangles stay empty.
+  const masks = [];
+  for (const { x, y, w, h } of marks) {
+    const left = Math.max(0, x),
+      right = Math.min(1, x + w);
+    const top = Math.max(0, y),
+      bottom = Math.min(1, y + h);
+    if (left < right && top < bottom)
+      masks.push({
+        left: Math.floor(left * width),
+        right: Math.ceil(right * width),
+        top: Math.floor(top * height),
+        bottom: Math.ceil(bottom * height),
+      });
+  }
   let row = 0;
   const pixels = new ReadableStream({
     pull(controller) {
