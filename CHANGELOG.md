@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+- Die Darstellung folgt der Geräteeinstellung. Hell und Dunkel bleiben manuell wählbar.
+- PDF-Schwärzung startet mit Scrollen, Seitenhöhe und Durchsehen. Die Namenssuche bietet einen vorsichtigen und einen erweiterten Modus.
+- Schwärzungsrechtecke außerhalb des sichtbaren Seitenbereichs verändern beim Export keine anderen Bildpunkte.
+
 - Einzelne PDFs lokal schwärzen, mit Textauswahl, Bereichswerkzeug, deutscher OCR und gespeicherter Begriffsliste. Regeln markieren unter anderem Namen, Anschriften und E-Mail-Adressen zur Kontrolle.
 - Fortlaufend mit zwei Fingern scrollen und zoomen oder Seiten auf Breite oder Höhe einpassen.
 - Der Export wendet Markierungen einschließlich vorhandener PDF-Schwärzungsrechtecke an und erstellt auf Wunsch eine neue durchsuchbare OCR-Schicht aus den bereinigten Seitenbildern.

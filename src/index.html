@@ -536,7 +536,13 @@
         </label>
       </div>
       <div class="row">
-        <button id="theme" aria-pressed="false">Dunkelmodus</button>
+        <label>Darstellung
+          <select id="theme">
+            <option value="auto">Wie auf dem Gerät</option>
+            <option value="light">Hell</option>
+            <option value="dark">Dunkel</option>
+          </select>
+        </label>
       </div>
       <details id="presets">
         <summary>Einstellungen wiederverwenden</summary>
@@ -1981,7 +1987,7 @@
         </div>
         <select id="redFit" aria-label="Ansicht einpassen">
           <option value="width">Seitenbreite</option>
-          <option value="height">Seitenhöhe</option>
+          <option value="height" selected>Seitenhöhe</option>
           <option value="custom" disabled>Zoom</option>
         </select>
         <div class="row">
@@ -2002,7 +2008,7 @@
         </div>
         <button id="redStop" hidden>Stoppen</button>
         <div id="redActions" class="row" hidden>
-          <label><input id="redReview" type="checkbox" />Durchsehen</label>
+          <label><input id="redReview" type="checkbox" checked />Durchsehen</label>
           <span id="redCount"></span>
           <button id="redExport" class="active">Exportieren …</button>
         </div>
@@ -2014,13 +2020,22 @@
       </div>
       <fieldset id="redPatterns">
         <legend>Automatisch markieren</legend>
-        <label><input type="checkbox" value="people" /> Namen &amp; Anreden</label>
+        <label><input type="checkbox" value="people" id="redPeople" /> Namen &amp; Anreden</label>
         <label><input type="checkbox" value="email" /> E-Mail-Adressen</label>
         <label><input type="checkbox" value="address" /> Anschriften</label>
         <label><input type="checkbox" value="phone" /> Telefonnummern</label>
         <label><input type="checkbox" value="iban" /> IBAN</label>
         <label><input type="checkbox" value="date" /> Datumsangaben</label>
       </fieldset>
+      <div id="redNameOptions" hidden>
+        <label>Namenssuche
+          <select id="redNameMode" aria-describedby="redNameHint">
+            <option value="context">Vorsichtig</option>
+            <option value="extended">Erweitert</option>
+          </select>
+        </label>
+        <small id="redNameHint">Vorsichtig sucht in persönlichen Anreden und Namensfeldern. Erweitert sucht auch frei stehende Namen und kann mehr gewöhnliche Wörter erfassen.</small>
+      </div>
       <small>Regeln für deutsche Texte liefern Vorschläge. Sie können Namen und Anschriften übersehen oder zu viel markieren. Alle Seiten prüfen.</small>
       <p>Ein Suchbegriff pro Zeile, z. B. Name, Adresse oder E-Mail.
         Treffer werden als ganze Wörter markiert, auch bei Teiltreffern.

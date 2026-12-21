@@ -16,7 +16,7 @@ function redactionView(doc, sizes, handlers) {
     closed = false,
     rendering = false,
     zoom = 1,
-    fit = 'width';
+    fit = 'height';
   const near = new Set();
   function release(el) {
     const c = el.querySelector('canvas');

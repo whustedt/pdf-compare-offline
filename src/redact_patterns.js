@@ -1,11 +1,29 @@
 // These are review suggestions, not a guarantee of anonymisation. Bound name
 // and address matches to a single line to avoid consuming entire paragraphs.
+// Keep the original offsets when excluding greetings and role descriptions.
+// These exclusions apply only to the heuristic, never to explicit search terms.
+const nonPersonalExpressions = [
+  /(?<!\p{L})(?:Guten\s+(?:Morgen|Tag|Abend)|Gute\s+Nacht|Hallo\s+(?:alle|zusammen|miteinander)|Sehr\s+geehrte\s+Damen\s+und\s+Herren)(?!\p{L})/giu,
+  /(?<!\p{L})(?:Vielen\s+(?:herzlichen\s+)?Dank|Herzlichen\s+Dank|Besten\s+Dank|(?:Liebe|Viele|Beste|Freundliche|Herzliche)\s+Grüße)(?!\p{L})/giu,
+  /(?<!\p{L})(?:(?:(?:Grundstücks|Wohnungs)?Eigentümer|(?:Ver)?Mieter)(?:in(?:nen)?|n|s)?|(?:Kolleg|Kund)(?:en|innen)|Damen|Herren)(?!\p{L})/giu,
+];
+function personalText(text) {
+  for (const expression of nonPersonalExpressions)
+    text = text.replace(expression, (phrase) => '#'.repeat(phrase.length));
+  return text;
+}
 const redactionPatterns = {
+  // Only the captured name, never a title, field label or greeting, can
+  // justify marking a later stand-alone occurrence.
   people: [
-    /\b(?:Sehr geehrte[rns]?|Liebe[rns]?|Guten Tag|Hallo)\b(?:\s+(?:Frau|Herrn?|Prof\.?|Dr\.?|[\p{Lu}][\p{L}’'-]+)){0,5}/gu,
-    /\b(?:Frau|Herrn?|Frl\.?|Hr\.?|Dr\.?|Prof\.?|Mme\.?|Mr\.?|Mrs\.?|Ms\.?)(?=\s|$|,)(?:\s+(?:von|van|de|zu|der|Dr\.?|med\.?|[\p{Lu}][\p{L}’'-]*\.?)){0,5}/gu,
-    /\b(?:Nachname|Vorname|Name|Ansprechpartner(?:in)?|Patient(?:in)?|Bearbeiter(?:in)?|Unterschrift)\s*[:=]\s*[\p{L}’'-]+(?:[, ]+\p{Lu}[\p{L}’'-]+){0,3}/gu,
-    /(?<!\p{L})(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Eines|Einem|Einen|Sie|Wir|Ich|Ihr(?:e|en|em|er|es)?|Unser(?:e|en|em|er|es)?|Im|Am|Bei|Zum|Zur|Mit|Für|Von|An|In|Auf|Bitte|Diese[rnms]?|Kein[enrms]*)\b)\p{Lu}[\p{Ll}’'-]+(?:\s+(?:von|van|de|zu|der)){0,2}\s+\p{Lu}[\p{Ll}’'-]+(?:\s+\p{Lu}[\p{Ll}’'-]+){0,2}(?!\p{L})/gu,
+    /\b(?:(?:Sehr geehrte[rns]?|Liebe[rns]?|Hallo)\s+)?(?:(?:Frau|Herrn?|Frl\.?|Hr\.?|Mme\.?|Mr\.?|Mrs\.?|Ms\.?|Prof\.?|Dr\.?|med\.?|jur\.?)\s+){1,4}((?:(?:von|van|de|zu|der)\s+){0,2}\p{Lu}[\p{L}’'-]+(?:\s+(?:(?:von|van|de|zu|der)\s+){0,2}\p{Lu}[\p{L}’'-]+){0,2})/gu,
+    /\b(?:Liebe[rns]?|Hallo)\s+(?!(?:Frau|Herrn?|Prof|Dr)\b)(\p{Lu}[\p{L}’'-]+(?:\s+\p{Lu}[\p{L}’'-]+)?)/gu,
+    /\b(?:Nachname|Vorname|Name|Ansprechpartner(?:in)?|Patient(?:in)?|Bearbeiter(?:in)?|Unterschrift)\s*[:=]\s*([\p{L}’'-]+(?:,?\s+(?:(?:von|van|de|zu|der)\s+){0,2}\p{Lu}[\p{L}’'-]+){0,3})/gu,
+  ],
+  // Optional free-standing names. Capitalisation alone is too weak a signal
+  // for extending an individual word match to the rest of the document.
+  peopleExtra: [
+    /(?<!\p{L})\p{Lu}[\p{Ll}’'-]+(?:\s+(?:von|van|de|zu|der)){0,2}\s+\p{Lu}[\p{Ll}’'-]+(?:\s+\p{Lu}[\p{Ll}’'-]+){0,2}(?!\p{L})/gu,
     /(?<!\p{L})\p{Lu}{2,}(?:,? +\p{Lu}{2,}){1,3}(?!\p{L})/gu,
   ],
   email: [
@@ -30,7 +48,8 @@ const redactionPatterns = {
 };
 function patternMatches(pages, enabled) {
   const hits = new Set();
-  const names = new Set();
+  const names = new Set(),
+    protectedWords = new Set();
   if (!enabled.length) return hits;
   function lineMatches(words) {
     let text = '';
@@ -39,10 +58,27 @@ function patternMatches(pages, enabled) {
       text += word.text.normalize('NFKC') + ' ';
       return { word, start, end: text.length - 1 };
     });
+    const candidates = enabled.includes('people') ? personalText(text) : text;
+    if (candidates !== text) {
+      for (const { word, start, end } of spans) {
+        if (candidates.slice(start, end) !== text.slice(start, end))
+          protectedWords.add(word);
+      }
+    }
     for (const category of enabled) {
+      let input = text;
+      if (category === 'people' || category === 'peopleExtra') {
+        input = candidates;
+        if (category === 'peopleExtra') {
+          input = input.replace(
+            /\b(?:Der|Die|Das|Den|Dem|Des|Ein|Eine|Einer|Eines|Einem|Einen|Sie|Wir|Ich|Ihr(?:e|en|em|er|es)?|Unser(?:e|en|em|er|es)?|Im|Am|Bei|Zum|Zur|Mit|Für|Von|An|In|Auf|Bitte|Diese[rnms]?|Kein[enrms]*)\b/gu,
+            (word) => '#'.repeat(word.length),
+          );
+        }
+      }
       for (const rule of redactionPatterns[category]) {
         let i = 0;
-        for (const m of text.matchAll(rule)) {
+        for (const m of input.matchAll(rule)) {
           while (spans[i].end <= m.index) i++;
           for (
             let j = i;
@@ -53,6 +89,7 @@ function patternMatches(pages, enabled) {
             hits.add(word);
             if (
               category === 'people' &&
+              spans[j].start >= m.index + m[0].length - m[1].length &&
               /^\p{Lu}[\p{L}’'-]{2,}[.,:]?$/u.test(word.text)
             ) {
               names.add(word.text.replace(/[.,:]$/, ''));
@@ -83,7 +120,10 @@ function patternMatches(pages, enabled) {
   if (names.size)
     for (const words of pages)
       for (const word of words) {
-        if (names.has(word.text.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')))
+        if (
+          !protectedWords.has(word) &&
+          names.has(word.text.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+        )
           hits.add(word);
       }
   return hits;

@@ -20,13 +20,13 @@ Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/ht
 
 ## Eine einzelne PDF schwärzen
 
-**PDF schwärzen** öffnet einen eigenen Arbeitsbereich. A und B bleiben unverändert. Die deutsche **OCR** ist vorausgewählt und liest auch Text in Bildern. Bei gut kopierbaren Dokumenten ist **PDF-Text** schneller. Für die Textauswahl und die Automatik gilt jeweils die gewählte Quelle.
+**PDF schwärzen** öffnet einen eigenen Arbeitsbereich. Jede PDF startet mit **Scrollen**, **Seitenhöhe** und aktiviertem **Durchsehen**. A und B bleiben unverändert. Die deutsche **OCR** ist vorausgewählt und liest auch Text in Bildern. Bei gut kopierbaren Dokumenten ist **PDF-Text** schneller. Für die Textauswahl und die Automatik gilt jeweils die gewählte Quelle.
 
 ### Automatik und eigene Begriffe
 
 Unter **Automatik & Liste** lassen sich sechs Suchregeln einzeln oder mit **Alle wählen** aktivieren. Sie sind anfangs ausgeschaltet. **Speichern & anwenden** markiert die Treffer auf allen Seiten und merkt sich die Auswahl für die nächste PDF.
 
-- **Namen & Anreden** sucht etwa nach „Sehr geehrte Frau Müller“, Titeln, beschrifteten Namensfeldern und Folgen großgeschriebener Wörter. Es markiert auch wiederkehrende Namensbestandteile.
+- **Namen & Anreden** startet mit **Vorsichtig**, auch bei bisher gespeicherter Namenssuche. Diese Einstellung sucht nach persönlichen Anreden wie „Frau Müller“, Titeln und beschrifteten Namensfeldern. Sie markiert auch wiederkehrende Namensbestandteile aus diesen Treffern. **Erweitert** sucht zusätzlich nach frei stehenden Namen wie „Max Mustermann“. Solche Treffer lösen keine Suche nach einzelnen Bestandteilen auf anderen Seiten aus. Beide Modi lassen typische Grußformeln wie „Guten Morgen“, „Vielen Dank“ und Rollenbezeichnungen wie „Grundstückseigentümer“ aus. Die eigene Begriffsliste gilt unabhängig davon.
 - **Anschriften** sucht nach deutschen Straßenbezeichnungen mit Hausnummer, Postfächern und Postleitzahlen mit Ort.
 - **E-Mail-Adressen**, **Telefonnummern**, **IBAN** und **Datumsangaben** erfassen typische Schreibweisen.
 
@@ -81,7 +81,7 @@ Wenn Umlaute oder ganze Wörter beim Kopieren unleserlich sind, **Bild lesen** v
 - Suche in Wortlaut, angezeigtem Kontext und Kommentaren. Mit dem Stern im Detailfenster markierst du eine Stelle zum Wiedervorlegen. Die Filter lassen sich kombinieren. Der Fortschritt zählt alle Stellen, deren Bewertung nicht mehr „Offen“ ist, einschließlich ignorierter Stellen.
 - Gleiche geänderte Textfolgen in beiden Fassungen lassen sich im Detailfenster gemeinsam bewerten. Der umgebende Absatz kann unterschiedlich sein. Die Aktion gilt auch für ausgeblendete Treffer und überschreibt nach Bestätigung frühere Bewertungen. Mit **Rückgängig** setzt du den gesamten Schritt zurück.
 - **Einstellungen → Einstellungen wiederverwenden** enthält Voreinstellungen für Verträge, Scans und ungruppierte Vergleiche. Eigene Vorlagen merken sich die Textquelle und die Optionen für Silbentrennung, Randfilter, Gruppierung und Seitenzuordnung. Individuelle Randwerte bleiben beim Dokument. Vorlagen bleiben lokal im Browser oder bei gesperrtem Speicher bis zum Schließen der Seite. Unter **Einstellungen → Eigene Bewertung hinzufügen** kannst du bis zu 24 Kategorien mit Farben anlegen.
-- **Einstellungen → Dunkelmodus** wechselt die Oberfläche. Die PDF-Seiten behalten ihre Originalfarben.
+- **Einstellungen → Darstellung** folgt automatisch dem Hell- oder Dunkelmodus des Geräts, auch bei einem Wechsel während der Nutzung. Für die laufende Sitzung kannst du **Hell** oder **Dunkel** fest auswählen. Die PDF-Seiten behalten ihre Originalfarben.
 
 ### Prüfen und fortsetzen
 
@@ -165,7 +165,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 
 ## Test und Laufzeitvergleich
 
-Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
+Für die Entwicklungsprüfungen mit Node.js 22 oder neuer `npm ci --ignore-scripts`, `npm run lint`, `node tests/comparison.mjs`, `node tests/redaction_patterns.mjs`, `node tests/redaction_pixels.mjs`, `python tests/vendor_check.py` und `python tests/release_check.py` ausführen. Die HTML-Datei bleibt ohne npm baubar. Weitere Hinweise zu Abhängigkeiten stehen in [SECURITY.md](SECURITY.md).
 
 Die Browsertests prüfen auch Änderungen in Spalten, Zahlen und Verneinungen, manuelle Randfilter, leere Seiten, geschützte und beschädigte PDFs, Bewertung und Projektimport, Seitenzuordnung sowie OCR-Abbruch und Fortsetzung.
 

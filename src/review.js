@@ -204,8 +204,14 @@ $('addCategory').onclick = () => {
   $('categoryName').value = '';
   scheduleBackup();
 };
-$('theme').onclick = () => {
-  const dark = document.documentElement.classList.toggle('dark');
-  $('theme').setAttribute('aria-pressed', String(dark));
-  $('theme').textContent = dark ? 'Hellmodus' : 'Dunkelmodus';
-};
+const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const mode = $('theme').value;
+  document.documentElement.classList.toggle(
+    'dark',
+    mode === 'dark' || (mode === 'auto' && deviceTheme.matches),
+  );
+}
+$('theme').onchange = applyTheme;
+deviceTheme.addEventListener('change', applyTheme);
+applyTheme();

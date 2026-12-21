@@ -144,6 +144,8 @@ function setupRedaction() {
     const saved =
       localStorage.getItem(storageKey + '.patterns')?.split(',') || [];
     enabled = patterns.map((el) => el.value).filter((k) => saved.includes(k));
+    if (enabled.includes('people') && saved.includes('peopleExtra'))
+      enabled.push('peopleExtra');
     persistent = true;
   } catch {
     /* Opaque data URLs do not have local storage. */
@@ -157,6 +159,7 @@ function setupRedaction() {
       ' TXT-Dateien enthalten Klartext. Änderungen ersetzen die automatischen Markierungen.';
   }
   function updateToggle() {
+    $('redNameOptions').hidden = !$('redPeople').checked;
     $('redToggleRules').textContent = patterns.every((el) => el.checked)
       ? 'Alle abwählen'
       : 'Alle wählen';
@@ -170,6 +173,9 @@ function setupRedaction() {
   $('redList').onclick = () => {
     $('redTerms').value = terms;
     for (const input of patterns) input.checked = enabled.includes(input.value);
+    $('redNameMode').value = enabled.includes('peopleExtra')
+      ? 'extended'
+      : 'context';
     updateToggle();
     listLinks();
     storageHint();
@@ -222,6 +228,8 @@ function setupRedaction() {
     enabled = patterns
       .filter((input) => input.checked)
       .map((input) => input.value);
+    if (enabled.includes('people') && $('redNameMode').value === 'extended')
+      enabled.push('peopleExtra');
     terms = $('redTerms').value.trim();
     try {
       localStorage.setItem(storageKey + '.patterns', enabled.join(','));
@@ -301,8 +309,11 @@ function setupRedaction() {
     paint();
     hint();
   };
-  $('redReview').onchange = () =>
-    view.classList.toggle('review', $('redReview').checked);
+  function reviewMarks(checked) {
+    $('redReview').checked = checked;
+    view.classList.toggle('review', checked);
+  }
+  $('redReview').onchange = () => reviewMarks($('redReview').checked);
   function point(e, paper) {
     const rect = paper.getBoundingClientRect();
     const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -446,8 +457,6 @@ function setupRedaction() {
     marks.clear();
 
     canvas.width = canvas.height = 0;
-    view.classList.remove('review');
-    $('redReview').checked = false;
     $('redSelected').textContent = '';
     editor.classList.remove('editing');
     $('redStart').hidden = false;
@@ -552,7 +561,8 @@ function setupRedaction() {
       editor.classList.add('editing');
       $('redStart').hidden = true;
       $('redTools').hidden = view.hidden = $('redActions').hidden = false;
-      tool('area');
+      reviewMarks(true);
+      tool('move');
       book = redactionView(doc, sizes, handlers);
       if (terms || enabled.length) applyTerms();
       else paint();

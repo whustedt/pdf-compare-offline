@@ -55,6 +55,29 @@ def gesture(page, selector, start, end):
     }""", [start, end])
 
 
+def check_theme(browser):
+    page = browser.new_page(color_scheme="dark")
+    page.context.set_offline(True)
+    page.goto(APP.as_uri())
+    root = page.locator("html")
+    page.wait_for_selector("#msg:text('Bereit für zwei PDFs')", state="attached")
+    expect(root).to_have_class("dark")
+    page.click("#options")
+    expect(page.locator("#theme")).to_have_value("auto")
+    page.emulate_media(color_scheme="light")
+    expect(root).not_to_have_class("dark")
+    page.emulate_media(color_scheme="dark")
+    expect(root).to_have_class("dark")
+    page.select_option("#theme", "light")
+    expect(root).not_to_have_class("dark")
+    page.emulate_media(color_scheme="light")
+    page.emulate_media(color_scheme="dark")
+    expect(root).not_to_have_class("dark")
+    page.select_option("#theme", "auto")
+    expect(root).to_have_class("dark")
+    page.close()
+
+
 def exercise(browser, folder):
     page, errors = open_page(browser)
     paths = fixtures(folder)
@@ -106,11 +129,11 @@ def exercise(browser, folder):
     page.fill("#search", "")
     expect(page.locator("article:visible")).to_have_count(8)
     page.click("#options")
-    page.click("#theme")
+    page.select_option("#theme", "dark")
     page.click("#options")
     capture(page, "dark")
     page.click("#options")
-    page.click("#theme")
+    page.select_option("#theme", "auto")
     page.click("#saveMenu")
     page.check("#onlyRelevant")
     page.click("#printReport")
@@ -285,6 +308,7 @@ def benchmark(browser, folder):
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
+        check_theme(browser)
         exercise(browser, Path(tmp))
         benchmark(browser, Path(tmp))
         browser.close()

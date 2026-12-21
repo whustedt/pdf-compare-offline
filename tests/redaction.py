@@ -213,10 +213,13 @@ def gestures(browser, folder):
     first = loc('.redPaper[data-page="1"]')
     first.locator("canvas").wait_for()
     expect(loc(".redPaper")).to_have_count(10)
-    expect(loc('[data-mode="area"]')).to_have_attribute("aria-pressed", "true")
+    expect(loc('[data-mode="move"]')).to_have_attribute("aria-pressed", "true")
+    expect(loc("#redReview")).to_be_checked()
+    assert loc("#redView").evaluate("el=>el.classList.contains('review')")
+    expect(loc("#redFit")).to_have_value("height")
+    tab.click('[data-mode="area"]')
     view = loc("#redView")
     frame = view.bounding_box()
-    tab.select_option("#redFit", "height")
     assert abs(first.bounding_box()["height"] - (frame["height"] - 12)) < 2
     tab.select_option("#redFit", "width")
     width = first.bounding_box()["width"]
@@ -269,6 +272,57 @@ def gestures(browser, folder):
     expect(first.locator("canvas")).to_have_count(0)
     assert view.locator("canvas").count() <= 4
     tab.click("#redUndo")
+    expect(loc("#redCount")).to_have_text("0 markiert")
+    tab.close()
+
+
+def name_modes(browser, folder):
+    path = folder / "names.pdf"
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=400, height=440)
+        for i, line in enumerate(["Guten Morgen", "Vielen Dank", "Liebe Grundstückseigentümer",
+                                  "Frau Müller", "Max Mustermann", "Mustermann"]):
+            page.insert_text((32, 60 + i * 60), line, fontsize=18)
+        doc.save(path)
+    tab = browser.new_page()
+    tab.context.set_offline(True)
+    loc = tab.locator
+    # Migrate the original rule without enabling the aggressive search.
+    tab.goto(APP.as_uri())
+    tab.evaluate("localStorage.setItem('pdfCompare.redactionTerms.v1.patterns', 'people')")
+    tab.reload()
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.select_option("#redSource", "pdf")
+    tab.set_input_files("#redFile", path)
+    expect(loc("#redCount")).to_have_text("2 markiert")
+    tab.click("#redList")
+    expect(loc("#redPeople")).to_be_checked()
+    expect(loc("#redNameMode")).to_have_value("context")
+    tab.select_option("#redNameMode", "extended")
+    tab.click("#redApply")
+    expect(loc("#redCount")).to_have_text("4 markiert")
+    tab.uncheck("#redReview")
+    tab.select_option("#redFit", "width")
+    tab.click('[data-mode="text"]')
+    tab.once("dialog", lambda d: d.accept())
+    tab.click("#redClose")
+    tab.click("#redact")
+    tab.set_input_files("#redFile", path)
+    expect(loc("#redCount")).to_have_text("4 markiert")
+    expect(loc("#redFit")).to_have_value("height")
+    expect(loc("#redReview")).to_be_checked()
+    expect(loc('[data-mode="move"]')).to_have_attribute("aria-pressed", "true")
+    tab.reload()
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.click("#redList")
+    expect(loc("#redNameMode")).to_have_value("extended")
+    tab.uncheck("#redPeople")
+    expect(loc("#redNameMode")).to_be_hidden()
+    tab.click("#redApply")
+    tab.select_option("#redSource", "pdf")
+    tab.set_input_files("#redFile", path)
     expect(loc("#redCount")).to_have_text("0 markiert")
     tab.close()
 
@@ -341,6 +395,7 @@ if __name__ == "__main__":
         source = Path(folder) / "private.pdf"
         fixture(source)
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
+        name_modes(browser, Path(folder))
         gestures(browser, Path(folder))
         patterns(browser, Path(folder))
         run(browser, source)
