@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 2.0.0
 
 - Die Namenssuche lässt Anreden und Titel stehen. Telefon- und Adressregeln überspringen erkannte Datumsangaben.
 - Jeder neue erfolgreich geprüfte PR-Stand erhält einen eigenen Downloadkommentar.
