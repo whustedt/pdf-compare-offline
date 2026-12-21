@@ -85,10 +85,14 @@ def run(browser, path):
     expect(loc("#redTerms")).to_have_value("Vorname\nMAIL@example.org")
     tab.fill("#redTerms", "mail@example.org")
     tab.click("#redApply")
+    expect(loc("#redSource")).to_have_value("ocr")
+    tab.select_option("#redSource", "pdf")
     tab.set_input_files("#redFile", path)
+    loc('.redPaper[data-page="1"] canvas').wait_for()
+    tab.click('[data-mode="text"]')
     expect(loc("#redCount")).to_have_text("2 markiert")
     def point(x, y):
-        r = loc("#redCanvas").bounding_box()
+        r = loc('.redPaper[data-page="1"] canvas').bounding_box()
         return r["x"] + r["width"]*x/400, r["y"] + r["height"]*y/500
 
     tab.mouse.move(*point(50, 46))
@@ -107,7 +111,7 @@ def run(browser, path):
     expect(loc("#redCount")).to_have_text("6 markiert")
     tab.click("#redNext")
     expect(loc("#redNum")).to_have_value("2")
-    expect(loc("#redPaper div")).to_have_count(3)
+    expect(loc('.redPaper[data-page="2"] div')).to_have_count(3)
     tab.click("#redPrev")
     expect(loc("#redNum")).to_have_value("1")
     for width, height in [(820, 1180), (844, 390), (390, 844)]:
@@ -118,6 +122,7 @@ def run(browser, path):
     tab.click("#redCancel")
     tab.click('[data-mode="area"]')
     tab.click("#redPlus")
+    loc("#redView").evaluate("v=>v.scrollTo(0,0)")
     tab.mouse.move(*point(170, 265))
     tab.mouse.down()
     tab.mouse.move(*point(33, 205))
@@ -133,8 +138,10 @@ def run(browser, path):
     expect(loc("#redCount")).to_have_text("7 markiert")
     tab.check("#redReview")
     tab.click("#redExport")
+    tab.uncheck("#redSearchable")
+    tab.click("#redSave")
     with tab.expect_download() as save:
-        tab.click("#redSave")
+        tab.click("#redDownload")
     assert save.value.suggested_filename == "Geschwaerzt.pdf"
     inspect(save.value.path())
     expect(loc("#redDownload")).to_be_visible()
@@ -169,16 +176,163 @@ def scan(browser, folder):
     tab.set_input_files("#redTxt", {"name": "terms.txt", "mimeType": "text/plain", "buffer": b"Muster"})
     expect(tab.locator("#redTerms")).to_have_value("Muster")
     tab.click("#redApply")
-    tab.select_option("#redSource", "ocr")
+    expect(tab.locator("#redSource")).to_have_value("ocr")
     tab.set_input_files("#redFile", path)
     expect(tab.locator("#redCount")).to_have_text("1 markiert", timeout=60000)
     tab.click("#redExport")
+    expect(tab.locator("#redSearchable")).to_be_checked()
+    tab.click("#redSave")
     with tab.expect_download() as save:
-        tab.click("#redSave")
+        tab.click("#redDownload")
     with pymupdf.open(save.value.path()) as result:
+        extracted = result[0].get_text()
+        assert "Muster" not in extracted and "Berlin" in extracted, extracted
         image = pymupdf.Pixmap(result, result[0].get_images()[0][0])
         assert all(image.pixel(x, y) == (0, 0, 0)
                    for x in range(430, 690) for y in range(214, 267))
+    tab.close()
+
+
+def gestures(browser, folder):
+    path = folder / "touch.pdf"
+    with pymupdf.open() as doc:
+        for i in range(10):
+            page = doc.new_page(width=400, height=600)
+            page.insert_text((32, 80), f"Dokument {i}")
+        doc.save(path)
+    tab = browser.new_page(viewport={"width": 390, "height": 844},
+                           is_mobile=True, has_touch=True)
+    tab.set_default_timeout(10000)
+    tab.context.set_offline(True)
+    tab.goto(APP.as_uri())
+    loc = tab.locator
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.select_option("#redSource", "pdf")
+    tab.set_input_files("#redFile", path)
+    first = loc('.redPaper[data-page="1"]')
+    first.locator("canvas").wait_for()
+    expect(loc(".redPaper")).to_have_count(10)
+    expect(loc('[data-mode="area"]')).to_have_attribute("aria-pressed", "true")
+    view = loc("#redView")
+    frame = view.bounding_box()
+    tab.select_option("#redFit", "height")
+    assert abs(first.bounding_box()["height"] - (frame["height"] - 12)) < 2
+    tab.select_option("#redFit", "width")
+    width = first.bounding_box()["width"]
+    assert abs(width - (frame["width"] - 12)) < 2
+    client = tab.context.new_cdp_session(tab)
+
+    def send(kind, *points):
+        client.send("Input.dispatchTouchEvent", {"type": "touch" + kind,
+                    "touchPoints": [{"x": x, "y": frame["y"] + y, "id": index}
+                                    for index, x, y in points]})
+
+    # A second contact cancels even an in-progress rectangle.
+    send("Start", (1, 100, 370))
+    send("Move", (1, 120, 400))
+    send("Start", (1, 120, 400), (2, 270, 400))
+    send("Move", (1, 120, 160), (2, 270, 160))
+    send("End")
+    assert abs(view.evaluate("v=>v.scrollTop")-240) < 3
+    expect(loc("#redCount")).to_have_text("0 markiert")
+    send("Start", (1, 120, 390), (2, 270, 390))
+    send("Move", (1, 120, 70), (2, 270, 70))
+    send("End")
+    expect(loc("#redNum")).to_have_value("2")
+    second = loc('.redPaper[data-page="2"]')
+    second.locator("canvas").wait_for()
+    def anchor():
+        r = second.bounding_box()
+        return ((195-r["x"])/r["width"], (frame["y"]+220-r["y"])/r["height"])
+
+    before = anchor()
+    send("Start", (1, 135, 220), (2, 255, 220))
+    send("Move", (1, 75, 220), (2, 315, 220))
+    send("End")
+    assert abs(second.bounding_box()["width"]/width-2) < .02
+    assert all(abs(a-b) < .012 for a, b in zip(before, anchor()))
+    expect(loc("#redCount")).to_have_text("0 markiert")
+    send("Start", (1, 90, 110))
+    send("Move", (1, 205, 155))
+    send("End")
+    expect(second.locator("div")).to_have_count(1)
+    expect(loc("#redCount")).to_have_text("1 markiert")
+    rect = second.locator("div").bounding_box()
+    assert abs(rect["width"]-115) < 2 and abs(rect["height"]-45) < 2
+    tab.select_option("#redFit", "width")
+    expect(loc("#redNum")).to_have_value("2")
+    assert abs(second.locator("div").bounding_box()["width"]-57.5) < 2
+    view.evaluate("v=>v.scrollTop=v.scrollHeight")
+    expect(loc("#redNum")).to_have_value("10")
+    loc('.redPaper[data-page="10"] canvas').wait_for()
+    expect(first.locator("canvas")).to_have_count(0)
+    assert view.locator("canvas").count() <= 4
+    tab.click("#redUndo")
+    expect(loc("#redCount")).to_have_text("0 markiert")
+    tab.close()
+
+
+def patterns(browser, folder):
+    path = folder / "automatik.pdf"
+    rows = ["Sehr geehrte Frau Dr. Erika Müller,", "Musterstraße 42a",
+            "10115 Berlin", "erika.mueller+test@example.org", "+49 (30) 12345678",
+            "DE89 3704 0044 0532 0130 00", "12.03.1992", "Müller", "Vertraulich"]
+    with pymupdf.open() as doc:
+        p = doc.new_page(width=430, height=540)
+        for i, text in enumerate(rows):
+            p.insert_text((30, 45+48*i), text, fontsize=18)
+        p.add_redact_annot((22, 400, 180, 445))
+        p.insert_text((30, 500), "Auftrag erledigt", fontsize=18)
+        p.insert_text((30, 526), "hidden-original", render_mode=3)
+        doc.save(path)
+    tab = browser.new_page()
+    tab.context.set_offline(True)
+    tab.goto(APP.as_uri())
+    loc = tab.locator
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.click("#redList")
+    tab.fill("#redTerms", "Privat\n<test>")
+    with tab.context.expect_page() as popup:
+        tab.click("#redTextTab")
+    expect(popup.value.locator("body")).to_contain_text("<test>")
+    assert popup.value.evaluate("window.opener === null")
+    popup.value.close()
+    tab.click("#redToggleRules")
+    expect(loc("#redPatterns input:checked")).to_have_count(6)
+    tab.click("#redApply")
+    tab.reload()
+    expect(loc("#msg")).to_contain_text("Bereit")
+    tab.click("#redact")
+    tab.select_option("#redSource", "pdf")
+    tab.set_input_files("#redFile", path)
+    loc(".redPaper canvas").wait_for()
+    # Check every word covered, including the PDF 1.7 /Redact rectangle.
+    marks = loc(".redPaper div").evaluate_all("""els=>els.map(e=>
+       ['left','top','width','height'].map(k=>parseFloat(e.style[k])/100))""")
+    with pymupdf.open(path) as original:
+        for x0,y0,x1,y1,word,*_ in original[0].get_text("words"):
+            hit = any(x <= (x0+x1)/860 <= x+w and y <= (y0+y1)/1080 <= y+h
+                      for x,y,w,h in marks)
+            assert hit == (y0 < 450), (word, hit, marks)
+    tab.click("#redExport")
+    tab.click("#redSave")
+    with tab.expect_download() as save:
+        tab.click("#redDownload")
+    with pymupdf.open(save.value.path()) as result:
+        extracted = result[0].get_text()
+        assert "Auftrag" in extracted, extracted
+        for secret in ("Erika", "Müller", "Berlin", "Vertraulich", "hidden-original", "example"):
+            assert secret not in extracted
+        assert not list(result[0].annots())
+        image = pymupdf.Pixmap(result, result[0].get_images()[0][0])
+        assert all(image.pixel(110, 3*(40+48*i)) == (0,0,0) for i in range(len(rows)))
+    expect(loc("#redOpen")).to_have_attribute("target", "_blank")
+    # Headless browsers can download PDFs instead of displaying them.
+    # Check that both actions point to the exact same sanitised PDF.
+    assert loc("#redOpen").get_attribute("href") == loc("#redDownload").get_attribute("href")
+    assert tab.url == APP.as_uri()
     tab.close()
 
 
@@ -187,7 +341,9 @@ if __name__ == "__main__":
         source = Path(folder) / "private.pdf"
         fixture(source)
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None)
+        gestures(browser, Path(folder))
+        patterns(browser, Path(folder))
         run(browser, source)
         scan(browser, Path(folder))
         browser.close()
-        print("Offline redaction, storage, desktop, touch and PDF samples verified.")
+        print("Offline redaction, presets, /Redact, OCR, storage, touch gestures and PDF samples verified.")

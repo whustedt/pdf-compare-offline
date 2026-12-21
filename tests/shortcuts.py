@@ -83,7 +83,7 @@ def verify(browser, files, html):
     page.fill("#redTerms", "Vergütung")
     page.click("#redApply")
     page.set_input_files("#redFile", files[0])
-    expect(page.locator("#redCount")).to_have_text("4 markiert")
+    expect(page.locator("#redCount")).to_have_text("4 markiert", timeout=60000)
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#redClose")
     assert not page.is_visible("#method")

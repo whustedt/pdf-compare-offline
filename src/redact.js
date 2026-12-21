@@ -48,23 +48,26 @@ function redactionWords(content, viewport) {
   return words;
 }
 
-async function redactionOCR(worker, canvas) {
+async function redactionOCR(worker, canvas, padded = true) {
   const { data } = await worker.recognize(
     canvas,
     {},
     { text: true, blocks: true },
   );
   const words = [];
+  let row = 0;
   for (const block of data.blocks || [])
     for (const paragraph of block.paragraphs || [])
-      for (const line of paragraph.lines || [])
+      for (const line of paragraph.lines || []) {
+        row++;
         for (const {
           text,
           bbox: { x0, x1, y0, y1 },
         } of line.words || []) {
-          const pad = Math.max(3, (y1 - y0) * 0.16);
+          const pad = padded ? Math.max(3, (y1 - y0) * 0.16) : 0;
           if (text.trim())
             words.push({
+              line: row,
               text: text.trim(),
               x: (x0 - pad) / canvas.width,
               y: (y0 - pad) / canvas.height,
@@ -72,6 +75,7 @@ async function redactionOCR(worker, canvas) {
               h: (y1 - y0 + 2 * pad) / canvas.height,
             });
         }
+      }
   return words;
 }
 
@@ -113,8 +117,8 @@ function redactionMatches(pages, terms) {
 
 function setupRedaction() {
   const editor = $('redactor'),
-    paper = $('redPaper'),
-    canvas = $('redCanvas'),
+    canvas = document.createElement('canvas'),
+    patterns = [...$('redPatterns').querySelectorAll('input')],
     view = $('redView'),
     choice = $('redChoice'),
     defaults = $('redDefaults'),
@@ -126,9 +130,9 @@ function setupRedaction() {
     pages = [],
     marks = new Set(),
     history = [],
-    automatic = [],
-    number = 1,
-    magnification = 1,
+    automatic = new Set(),
+    book,
+    enabled = [],
     drag,
     selection = [],
     running = false,
@@ -137,6 +141,9 @@ function setupRedaction() {
     persistent = false;
   try {
     terms = localStorage.getItem(storageKey) || '';
+    const saved =
+      localStorage.getItem(storageKey + '.patterns')?.split(',') || [];
+    enabled = patterns.map((el) => el.value).filter((k) => saved.includes(k));
     persistent = true;
   } catch {
     /* Opaque data URLs do not have local storage. */
@@ -149,8 +156,22 @@ function setupRedaction() {
         : 'Browserspeicher gesperrt. Liste nur für diese Sitzung. Bitte als TXT sichern.') +
       ' TXT-Dateien enthalten Klartext. Änderungen ersetzen die automatischen Markierungen.';
   }
+  function updateToggle() {
+    $('redToggleRules').textContent = patterns.every((el) => el.checked)
+      ? 'Alle abwählen'
+      : 'Alle wählen';
+  }
+  $('redPatterns').onchange = updateToggle;
+  $('redToggleRules').onclick = () => {
+    const checked = !patterns.every((el) => el.checked);
+    for (const input of patterns) input.checked = checked;
+    updateToggle();
+  };
   $('redList').onclick = () => {
     $('redTerms').value = terms;
+    for (const input of patterns) input.checked = enabled.includes(input.value);
+    updateToggle();
+    listLinks();
     storageHint();
     defaults.showModal();
   };
@@ -162,34 +183,48 @@ function setupRedaction() {
     if (!f) return;
     try {
       $('redTerms').value = await f.text();
+      listLinks();
     } catch {
       $('redStorage').textContent = 'Liste konnte nicht gelesen werden.';
     }
   };
-  $('redBackup').onclick = () =>
-    download(
-      'Begriffsliste.txt',
-      $('redTerms').value,
-      'text/plain;charset=utf-8',
+  function listLinks() {
+    const a = $('redTextTab');
+    if (a.href) URL.revokeObjectURL(a.href);
+    const value = $('redTerms').value;
+    a.href = $('redBackup').href = URL.createObjectURL(
+      new Blob([value], { type: 'text/plain;charset=utf-8' }),
     );
+  }
+  $('redTerms').oninput = listLinks;
+  defaults.onclose = () => {
+    URL.revokeObjectURL($('redTextTab').href);
+    $('redTextTab').removeAttribute('href');
+    $('redBackup').removeAttribute('href');
+  };
   function applyTerms() {
-    const next = redactionMatches(pages, terms.split('\n'));
+    const next = patternMatches(pages, enabled);
+    for (const w of redactionMatches(pages, terms.split('\n'))) next.add(w);
     clearDownload();
     const nextSet = new Set(marks);
     for (const m of automatic) nextSet.delete(m);
     // Keep manual selections independent of the saved list.
-    automatic = next.filter((w) => !nextSet.has(w));
+    automatic = new Set([...next].filter((w) => !nextSet.has(w)));
     for (const m of automatic) nextSet.add(m);
     marks = nextSet;
     history = [];
     paint();
     status(
-      automatic.length + ' Wortmarkierungen aus der Liste. Alle Seiten prüfen.',
+      automatic.size + ' automatisch markierte Wörter. Alle Seiten prüfen.',
     );
   }
   $('redApply').onclick = () => {
+    enabled = patterns
+      .filter((input) => input.checked)
+      .map((input) => input.value);
     terms = $('redTerms').value.trim();
     try {
+      localStorage.setItem(storageKey + '.patterns', enabled.join(','));
       if (terms) localStorage.setItem(storageKey, terms);
       else localStorage.removeItem(storageKey);
       persistent = true;
@@ -204,19 +239,15 @@ function setupRedaction() {
   };
 
   function hint() {
-    const tool = paper.dataset.tool;
-    if (tool === 'area') status('Rechteck über den gesamten Bereich ziehen.');
-    else if (tool === 'move')
-      status('Seite verschieben. Markierung antippen zum Entfernen.');
-    else
-      status(
-        pages[number - 1]?.length
-          ? 'Wort antippen oder über mehrere Wörter ziehen.'
-          : 'Kein Text erkannt. Bereich wählen oder mit OCR öffnen.',
-      );
+    const mode = view.dataset.tool;
+    if (mode === 'area')
+      status('Mit einem Finger markieren, mit zwei scrollen oder zoomen.');
+    else if (mode === 'text')
+      status('Wort antippen oder Text auswählen. Mit zwei Fingern scrollen.');
+    else status('Zum Verschieben ziehen. Markierung zum Entfernen antippen.');
   }
   function tool(mode) {
-    paper.dataset.tool = mode;
+    view.dataset.tool = mode;
     for (const b of editor.querySelectorAll('[data-mode]')) {
       const active = b.dataset.mode === mode;
       b.classList.toggle('active', active);
@@ -226,9 +257,9 @@ function setupRedaction() {
   }
   for (const b of editor.querySelectorAll('[data-mode]'))
     b.onclick = () => tool(b.dataset.mode);
-  function box({ x, y, w, h }, draft) {
+  function box({ page, x, y, w, h }, draft) {
     if (x >= 1 || y >= 1 || x + w <= 0 || y + h <= 0) return;
-    const el = add(paper, 'div');
+    const el = add(book.slots[page - 1], 'div');
     if (draft) el.className = 'draft';
     Object.assign(el.style, {
       left: x * 100 + '%',
@@ -237,33 +268,42 @@ function setupRedaction() {
       height: h * 100 + '%',
     });
   }
-  function paint(draft = []) {
-    paper.querySelectorAll('div').forEach((el) => el.remove());
-    for (const m of marks) if (m.page === number) box(m);
+  function preview(draft = []) {
+    view.querySelectorAll('.draft').forEach((el) => el.remove());
     for (const m of draft) box(m, true);
+  }
+  function paint() {
+    if (!book) return;
+    view.querySelectorAll('.redPaper div').forEach((el) => el.remove());
+    for (const m of marks) box(m, false);
     $('redCount').textContent = marks.size + ' markiert';
     $('redUndo').disabled = !history.length;
   }
   function change(added, removed = []) {
     const fresh = added.filter((w) => !marks.has(w));
-    if (!fresh.length && !removed.length) return;
+    // A user may explicitly protect a word already selected by a rule.
+    // Keep that choice even if the corresponding rule is later turned off.
+    const manual = added.filter((w) => automatic.has(w));
+    if (!fresh.length && !removed.length && !manual.length) return;
+    for (const word of manual) automatic.delete(word);
     clearDownload();
     for (const m of removed) marks.delete(m);
     for (const m of fresh) marks.add(m);
-    history.push({ fresh, removed });
+    history.push({ fresh, removed, manual });
     paint();
   }
   $('redUndo').onclick = () => {
     clearDownload();
-    const { fresh, removed } = history.pop();
+    const { fresh, removed, manual } = history.pop();
+    for (const word of manual) automatic.add(word);
     for (const m of fresh) marks.delete(m);
     for (const m of removed) marks.add(m);
     paint();
     hint();
   };
   $('redReview').onchange = () =>
-    paper.classList.toggle('review', $('redReview').checked);
-  function point(e) {
+    view.classList.toggle('review', $('redReview').checked);
+  function point(e, paper) {
     const rect = paper.getBoundingClientRect();
     const clamp = (v) => Math.min(1, Math.max(0, v));
     return {
@@ -277,10 +317,10 @@ function setupRedaction() {
   function closest(p) {
     let best = -1,
       distance = Infinity;
-    pages[number - 1].forEach((w, i) => {
+    pages[drag.page - 1].forEach((w, i) => {
       const d = Math.hypot(
-        Math.max(0, w.x - p.x, p.x - w.x - w.w) * canvas.width,
-        Math.max(0, w.y - p.y, p.y - w.y - w.h) * canvas.height,
+        Math.max(0, w.x - p.x, p.x - w.x - w.w) * drag.paper.offsetWidth,
+        Math.max(0, w.y - p.y, p.y - w.y - w.h) * drag.paper.offsetHeight,
       );
       if (d < distance) {
         best = i;
@@ -291,10 +331,10 @@ function setupRedaction() {
   }
   function draft(p) {
     const { x, y } = drag.start;
-    if (paper.dataset.tool === 'area')
+    if (view.dataset.tool === 'area')
       return [
         {
-          page: number,
+          page: drag.page,
           x: Math.min(x, p.x),
           y: Math.min(y, p.y),
           w: Math.abs(p.x - x),
@@ -304,59 +344,53 @@ function setupRedaction() {
     const i = drag.index,
       j = closest(p);
     if (i < 0 || j < 0) return [];
-    return pages[number - 1].slice(Math.min(i, j), Math.max(i, j) + 1);
+    return pages[drag.page - 1].slice(Math.min(i, j), Math.max(i, j) + 1);
   }
-  paper.onpointerdown = (e) => {
-    if (
-      !e.isPrimary ||
-      e.button !== 0 ||
-      running ||
-      paper.dataset.tool === 'move'
-    )
-      return;
-    const start = point(e);
-    const index =
-      paper.dataset.tool === 'text'
-        ? pages[number - 1].findIndex((w) => contains(w, start))
-        : -1;
-    drag = { id: e.pointerId, start, index };
-    paper.setPointerCapture(e.pointerId);
-    paint(draft(start));
-  };
-  paper.onpointermove = (e) => {
-    if (drag?.id === e.pointerId) paint(draft(point(e)));
-  };
-  paper.onlostpointercapture = paper.onpointercancel = () => {
-    if (drag) {
+  const handlers = {
+    start(e, paper) {
+      const page = +paper.dataset.page;
+      const start = point(e, paper);
+      const index =
+        view.dataset.tool === 'text'
+          ? pages[page - 1].findIndex((w) => contains(w, start))
+          : -1;
+      drag = { paper, page, start, index };
+      preview(draft(start));
+    },
+    move(e) {
+      if (drag) preview(draft(point(e, drag.paper)));
+    },
+    cancel() {
       drag = null;
-      paint();
-    }
-  };
-  paper.onclick = (e) => {
-    if (paper.dataset.tool !== 'move') return;
-    const p = point(e);
-    const hit = [...marks]
-      .reverse()
-      .find((m) => m.page === number && contains(m, p));
-    if (hit && confirm('Diese Markierung entfernen?')) change([], [hit]);
-  };
-  paper.onpointerup = (e) => {
-    if (drag?.id !== e.pointerId) return;
-    selection = draft(point(e));
-    drag = null;
-    paint();
-    if (!selection.length) {
-      status('Kein Wort getroffen. Bei Bildern „Bereich“ wählen.');
-      return;
-    }
-    if (paper.dataset.tool === 'area') {
-      const m = selection[0];
-      if (m.w * canvas.width >= 1 && m.h * canvas.height >= 1) change([m]);
-      return;
-    }
-    paint(selection);
-    $('redSelected').textContent = selection.map((w) => w.text).join(' ');
-    choice.showModal();
+      preview();
+    },
+    remove(e, paper) {
+      const p = point(e, paper);
+      const hit = [...marks]
+        .reverse()
+        .find((m) => m.page === +paper.dataset.page && contains(m, p));
+      if (hit && confirm('Diese Markierung entfernen?')) change([], [hit]);
+    },
+    end(e) {
+      if (!drag) return;
+      const paper = drag.paper;
+      selection = draft(point(e, paper));
+      drag = null;
+      preview();
+      if (!selection.length) {
+        status('Kein Wort getroffen. Bei Bildern „Bereich“ wählen.');
+        return;
+      }
+      if (view.dataset.tool === 'area') {
+        const m = selection[0];
+        if (m.w * paper.offsetWidth >= 1 && m.h * paper.offsetHeight >= 1)
+          change([m]);
+        return;
+      }
+      preview(selection);
+      $('redSelected').textContent = selection.map((w) => w.text).join(' ');
+      choice.showModal();
+    },
   };
   choice.onclose = () => paint();
   $('redCancel').onclick = () => choice.close();
@@ -376,15 +410,6 @@ function setupRedaction() {
     status(found.length + ' passende Wörter. Alle Seiten prüfen.');
     choice.close();
   };
-  function zoomPage(step) {
-    magnification = Math.min(5, Math.max(1, magnification + step));
-    paper.style.width =
-      'min(' + magnification * 100 + '%, ' + magnification * 900 + 'px)';
-    $('redMinus').disabled = magnification === 1;
-    $('redPlus').disabled = magnification === 5;
-  }
-  $('redMinus').onclick = () => zoomPage(-0.5);
-  $('redPlus').onclick = () => zoomPage(0.5);
   function lockEditor(value) {
     running = value;
     for (const id of [
@@ -408,54 +433,20 @@ function setupRedaction() {
     if (stopped) throw new Error('Abbruch');
     status(label + ' · Seite ' + n + ' von ' + doc.numPages);
   }
-  async function display(n) {
-    const pg = await doc.getPage(n);
-    try {
-      await redactionRaster(pg, canvas);
-    } finally {
-      pg.cleanup();
-    }
-    number = n;
-    $('redNum').value = n;
-    $('redPrev').disabled = n === 1;
-    $('redNext').disabled = n === doc.numPages;
-    view.scrollTo(0, 0);
-    paint();
-    hint();
-  }
-  async function navigate(n) {
-    if (running) return;
-    if (!Number.isInteger(n) || n < 1 || n > doc.numPages) {
-      $('redNum').value = number;
-      return;
-    }
-    lockEditor(true);
-    $('redStop').hidden = true;
-    try {
-      await display(n);
-    } catch {
-      resetEditor();
-      status('Seite konnte nicht dargestellt werden. Dokument geschlossen.');
-    } finally {
-      lockEditor(false);
-    }
-  }
-  $('redPrev').onclick = () => navigate(number - 1);
-  $('redNext').onclick = () => navigate(number + 1);
-  $('redNum').onchange = (e) => navigate(Number(e.target.value));
   function resetEditor() {
     clearDownload();
+    book?.close();
+    book = null;
     task?.destroy().catch(() => {});
     task = doc = drag = null;
     pages = [];
     history = [];
-    automatic = [];
+    automatic = new Set();
     selection = [];
     marks.clear();
-    number = magnification = 1;
+
     canvas.width = canvas.height = 0;
-    paper.replaceChildren(canvas);
-    paper.classList.remove('review');
+    view.classList.remove('review');
     $('redReview').checked = false;
     $('redSelected').textContent = '';
     editor.classList.remove('editing');
@@ -463,7 +454,7 @@ function setupRedaction() {
     $('redTools').hidden = view.hidden = $('redActions').hidden = true;
   }
   $('redact').onclick = () => {
-    status(terms ? 'Begriffsliste aktiv.' : '');
+    status(terms || enabled.length ? 'Automatische Markierung aktiv.' : '');
     editor.showModal();
   };
   $('redClose').onclick = () => {
@@ -482,7 +473,12 @@ function setupRedaction() {
   for (const dialog of [editor, choice, defaults, confirmation]) {
     dialog.onkeydown = (e) => {
       e.stopPropagation();
-      if (dialog !== editor || running || /INPUT|SELECT/.test(e.target.tagName))
+      if (
+        dialog !== editor ||
+        !book ||
+        running ||
+        /INPUT|SELECT/.test(e.target.tagName)
+      )
         return;
       if (e.key === 'ArrowRight') $('redNext').click();
       if (e.key === 'ArrowLeft') $('redPrev').click();
@@ -507,11 +503,28 @@ function setupRedaction() {
         status('Starte lokale Texterkennung …');
         reader = await startReader();
       }
+      const sizes = [];
       for (let n = 1; n <= doc.numPages; n++) {
         progress(reader ? 'OCR' : 'Lese Text', n);
         const pg = await doc.getPage(n);
         let words;
         try {
+          const size = pg.getViewport({ scale: 1 });
+          sizes.push(size);
+          // Apply pending PDF 1.7 redactions conservatively by their bounding
+          // rectangles. Other annotation appearances never enter the raster.
+          for (const a of await pg.getAnnotations()) {
+            if (a.subtype !== 'Redact') continue;
+            const [x, y] = size.convertToViewportPoint(a.rect[0], a.rect[1]);
+            const [r, b] = size.convertToViewportPoint(a.rect[2], a.rect[3]);
+            marks.add({
+              page: n,
+              x: Math.min(x, r) / size.width,
+              y: Math.min(y, b) / size.height,
+              w: Math.abs(r - x) / size.width,
+              h: Math.abs(b - y) / size.height,
+            });
+          }
           if (reader) {
             await redactionRaster(pg, canvas);
             words = await redactionOCR(reader.worker, canvas);
@@ -539,13 +552,10 @@ function setupRedaction() {
       editor.classList.add('editing');
       $('redStart').hidden = true;
       $('redTools').hidden = view.hidden = $('redActions').hidden = false;
-      $('redNum').max = doc.numPages;
-      $('redTotal').textContent = '/ ' + doc.numPages;
-      zoomPage(0);
-      tool(pages[0].length ? 'text' : 'area');
-      await display(1);
-      if (stopped) throw new Error('Abbruch');
-      if (terms) applyTerms();
+      tool('area');
+      book = redactionView(doc, sizes, handlers);
+      if (terms || enabled.length) applyTerms();
+      else paint();
     } catch {
       resetEditor();
       status(
@@ -561,14 +571,14 @@ function setupRedaction() {
       lockEditor(false);
     }
   };
-  // Keep a direct, user-activated download available on iOS if the automatic
-  // download loses its user gesture during a long export.
+  // Opening and saving each use a fresh user gesture, even after long OCR jobs.
   const link = $('redDownload');
   function clearDownload() {
-    if (link.hidden) return;
+    if ($('redResult').hidden) return;
     URL.revokeObjectURL(link.href);
     link.removeAttribute('href');
-    link.hidden = true;
+    $('redOpen').removeAttribute('href');
+    $('redResult').hidden = true;
     hint();
   }
   $('redExport').onclick = () => {
@@ -586,6 +596,7 @@ function setupRedaction() {
   $('redBack').onclick = () => confirmation.close();
   $('redSave').onclick = async () => {
     confirmation.close();
+    let reader;
     lockEditor(true);
     try {
       const byPage = new Map();
@@ -593,13 +604,20 @@ function setupRedaction() {
         if (!byPage.has(m.page)) byPage.set(m.page, []);
         byPage.get(m.page).push(m);
       }
-      const result = await redactedPdf(doc, byPage, (n) =>
-        progress('Erstelle PDF', n),
+      if ($('redSearchable').checked) {
+        status('Starte neue OCR für die geschwärzte Kopie …');
+        reader = await startReader();
+      }
+      const result = await redactedPdf(
+        doc,
+        byPage,
+        (n) => progress(reader ? 'Erstelle PDF mit OCR' : 'Erstelle PDF', n),
+        reader?.worker,
       );
       if (!stopped) {
-        link.href = URL.createObjectURL(result);
-        link.hidden = false;
-        link.click();
+        $('redOpen').href = link.href = URL.createObjectURL(result);
+        $('redResult').hidden = false;
+        $('redOpen').focus();
       }
       status(
         stopped
@@ -613,6 +631,10 @@ function setupRedaction() {
           : 'Export fehlgeschlagen. Aktuellen Browser und freien Speicher prüfen.',
       );
     } finally {
+      if (reader) {
+        URL.revokeObjectURL(reader.url);
+        await reader.worker.terminate().catch(() => {});
+      }
       lockEditor(false);
     }
   };

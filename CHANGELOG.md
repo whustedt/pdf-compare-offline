@@ -2,7 +2,9 @@
 
 ## Unveröffentlicht
 
-- Einzelne PDFs lokal schwärzen, mit Textauswahl, Bereichswerkzeug, deutscher OCR und gespeicherter Begriffsliste. Der Export baut die Kopie aus bereinigten Seitenbildern neu auf.
+- Einzelne PDFs lokal schwärzen, mit Textauswahl, Bereichswerkzeug, deutscher OCR und gespeicherter Begriffsliste. Regeln markieren unter anderem Namen, Anschriften und E-Mail-Adressen zur Kontrolle.
+- Fortlaufend mit zwei Fingern scrollen und zoomen oder Seiten auf Breite oder Höhe einpassen.
+- Der Export wendet Markierungen einschließlich vorhandener PDF-Schwärzungsrechtecke an und erstellt auf Wunsch eine neue durchsuchbare OCR-Schicht aus den bereinigten Seitenbildern.
 
 ## PDF Compare Offline 1.4.1
 

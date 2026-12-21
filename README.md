@@ -20,16 +20,36 @@ Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/ht
 
 ## Eine einzelne PDF schwärzen
 
-1. **PDF schwärzen** öffnet einen eigenen Arbeitsbereich. A und B bleiben unverändert. Unter **Begriffsliste** einen konkreten Wert pro Zeile eintragen, etwa einen Namen, eine Anschrift oder eine E-Mail-Adresse. **Speichern & anwenden** markiert die Treffer im geöffneten Dokument und beim nächsten Öffnen einer PDF. Zum Löschen die Liste leeren und erneut speichern.
-2. **PDF-Text** nutzt die vorhandene Textschicht. Für Scans oder eine fehlerhafte Textschicht vor der Dateiauswahl **Bild lesen (OCR · Deutsch)** wählen. Bei gemischten Seiten kann die OCR auch Schrift in Bildern erkennen.
-3. Unter **Text** ein Wort antippen oder über mehrere Wörter ziehen. **Nur hier schwärzen** markiert die Auswahl. **Alle Vorkommen schwärzen** sucht auf allen Seiten. Die Suche ignoriert Leerraum und Großschreibung, behandelt ß wie ss und markiert auch bei Teiltreffern ganze Wörter. Sie sucht innerhalb jeder Seite und erkennt personenbezogene Daten nur anhand der eingegebenen Werte.
-4. Mit **Bereich** ein Rechteck aufziehen, auch über Bilder, Unterschriften und Textreste. Über **+** und **−** zoomen, mit **Scrollen** den Ausschnitt verschieben oder eine Markierung zum Entfernen antippen. **↶** macht den letzten manuellen Schritt rückgängig. Eine Änderung der Begriffsliste berechnet die automatischen Markierungen neu und setzt den Rückgängig-Verlauf zurück.
-5. Mit **Durchsehen** die Markierungen durchscheinend anzeigen. Jede Seite prüfen. Wortgrenzen in PDF-Text werden anhand von Schriftmaßen geschätzt. Gerade bei Sonderzeichen, ungewöhnlichen Schriften, Spalten, vertikaler Schrift oder OCR können Stellen fehlen oder unvollständig abgedeckt sein. Im Zweifel einen größeren Bereich markieren.
-6. **Exportieren … → PDF erstellen** erzeugt `Geschwaerzt.pdf`. Wenn der Download nicht startet, **Erneut sichern** antippen. Die exportierte Datei vor dem Weitergeben nochmals öffnen und vollständig kontrollieren. Änderungen gelten nur für diese Kopie.
+**PDF schwärzen** öffnet einen eigenen Arbeitsbereich. A und B bleiben unverändert. Die deutsche **OCR** ist vorausgewählt und liest auch Text in Bildern. Bei gut kopierbaren Dokumenten ist **PDF-Text** schneller. Für die Textauswahl und die Automatik gilt jeweils die gewählte Quelle.
 
-**Datenschutz.** Der Schwärzungsbereich speichert nur die Begriffsliste dauerhaft im Browser. Sie ist unverschlüsselt. Bei gesperrtem Speicher, insbesondere bei Daten-URLs unter iOS, gilt die Liste nur für diese Sitzung. Mit **Als TXT sichern** und **Liste laden** kannst du sie dauerhaft lokal aufbewahren. Auch diese Datei enthält Klartext. Browserdaten können gelöscht werden und bei lokalen HTML-Dateien vom Dateipfad abhängen.
+### Automatik und eigene Begriffe
 
-**Ausgabe.** Die Anwendung rendert die sichtbaren Seiten ohne Annotationen und Formularfelder mit bis zu 216 dpi, sechs Millionen Pixeln und 5.000 Pixeln pro Kante. Bereits im Original überdeckende Annotationen können dadurch zuvor verborgenen Text freilegen. Vorschau und Export verwenden dieselbe Darstellung. Vor der verlustfreien Komprimierung werden die markierten Bildpunkte schwarz gesetzt. Die neue PDF enthält pro Seite nur ein RGB-Bild. Originalobjekte, Text- und OCR-Schichten, Vektoren, Ebenen, Links, Metadaten, Kommentare, Anhänge, Formulare, Skripte und frühere Fassungen werden nicht übernommen. Auch unmarkierter Text ist danach weder durchsuchbar noch barrierefrei auslesbar. Sichtbare Informationen lassen sich erneut per OCR lesen. Signaturen und Passwortschutz entfallen. Große Bilddateien können die Speichergrenzen des Geräts erreichen.
+Unter **Automatik & Liste** lassen sich sechs Suchregeln einzeln oder mit **Alle wählen** aktivieren. Sie sind anfangs ausgeschaltet. **Speichern & anwenden** markiert die Treffer auf allen Seiten und merkt sich die Auswahl für die nächste PDF.
+
+- **Namen & Anreden** sucht etwa nach „Sehr geehrte Frau Müller“, Titeln, beschrifteten Namensfeldern und Folgen großgeschriebener Wörter. Es markiert auch wiederkehrende Namensbestandteile.
+- **Anschriften** sucht nach deutschen Straßenbezeichnungen mit Hausnummer, Postfächern und Postleitzahlen mit Ort.
+- **E-Mail-Adressen**, **Telefonnummern**, **IBAN** und **Datumsangaben** erfassen typische Schreibweisen.
+
+**Die Automatik garantiert keine Anonymisierung.** Einzelne Namen, ungewöhnliche Schreibweisen, Zeilenumbrüche und OCR-Fehler können Treffer verhindern. Auch gewöhnliche deutsche Substantive können als Namen markiert werden. Ergänze bekannte Werte in der Begriffsliste, jeweils einen pro Zeile. Die Suche ignoriert Leerraum und Großschreibung, behandelt ß wie ss und markiert auch bei Teiltreffern ganze Wörter. Sie sucht innerhalb jeder Seite.
+
+Die Liste und die Regelauswahl bleiben unverschlüsselt im lokalen Browserspeicher. Bei gesperrtem Speicher, insbesondere bei Daten-URLs unter iOS, gelten sie nur für diese Sitzung. Über **Als TXT sichern** und **Liste laden** kannst du die eigenen Begriffe dauerhaft lokal aufbewahren. Die TXT-Datei enthält Klartext. **Im neuen Tab öffnen** zeigt ihren Inhalt getrennt an. Zum Löschen die Liste leeren und erneut speichern. Browserdaten können gelöscht werden und bei lokalen HTML-Dateien vom Dateipfad abhängen.
+
+### Prüfen und korrigieren
+
+- Die Seiten laufen fortlaufend untereinander. Mit **Bereich** ziehst du mit einem Finger oder der Maus ein Rechteck. Zwei Finger verschieben den Ausschnitt oder zoomen um den Punkt zwischen den Fingern. Beim Aufsetzen des zweiten Fingers wird eine angefangene Auswahl abgebrochen. Die Ansicht lässt sich auf **Seitenbreite** oder **Seitenhöhe** einpassen.
+- Unter **Text** ein Wort antippen oder über mehrere Wörter ziehen. **Nur hier schwärzen** markiert die Auswahl. **Alle Vorkommen schwärzen** sucht auf allen Seiten.
+- Unter **Scrollen** mit einem Finger verschieben oder eine Markierung zum Entfernen antippen. **↶** macht den letzten manuellen Schritt rückgängig. Eine Änderung der Begriffsliste oder Regeln berechnet die automatischen Markierungen neu und setzt den Rückgängig-Verlauf zurück.
+- **Durchsehen** zeigt die Markierungen durchscheinend an. Prüfe jede Seite, besonders bei Sonderzeichen, Spalten, ungewöhnlicher oder vertikaler Schrift und OCR. Wortgrenzen in PDF-Text werden anhand von Schriftmaßen geschätzt. Im Zweifel einen größeren Bereich markieren.
+
+### Durchsuchbare Kopie für Textsuche und KI
+
+**Exportieren … → PDF erstellen** erzeugt die Kopie auf dem Gerät. Mit **Im neuen Tab öffnen** lässt sich das Ergebnis getrennt prüfen. **PDF sichern** lädt `Geschwaerzt.pdf` herunter. Das Original bleibt unverändert.
+
+PDF 1.7 definiert mit `/Redact` eine Annotation für die *vorgesehene* Schwärzung. Erst das Anwenden entfernt die Inhalte. Die Anwendung übernimmt die von PDF.js gemeldeten Schwärzungsrechtecke als Markierungen. Bei mehreren Teilflächen kann das gesamte umschließende Rechteck größer ausfallen. Andere Annotationen und Formularfelder fehlen bereits in der Vorschau. Dadurch kann zuvor verdeckter Text wieder sichtbar werden.
+
+Der Export rendert die sichtbaren Seiten mit bis zu 216 dpi, sechs Millionen Pixeln und 5.000 Pixeln pro Kante. Er überschreibt die markierten Bildpunkte vor der verlustfreien Komprimierung. Originalobjekte, Text- und OCR-Schichten, Vektoren, Ebenen, Links, Metadaten, Kommentare, Anhänge, Formulare, Skripte und frühere Fassungen werden nicht übernommen. Signaturen und Passwortschutz entfallen. Große Bilddateien können die Speichergrenzen des Geräts erreichen.
+
+Standardmäßig liest eine neue lokale OCR ausschließlich die **bereits geschwärzten** Bilder. Sie schreibt die erkannten Wörter als unsichtbare, durchsuchbare Textebene und lässt Wörter mit Überschneidungen zu Markierungen aus. Damit können auch Dienste Text auslesen, die reine Seitenbilder nicht verarbeiten. Lesefehler, fehlende Wörter und eine abweichende Lesereihenfolge sind möglich. Ohne **Durchsuchbare Kopie** erhältst du reine Seitenbilder. Vor einem Upload sowohl das sichtbare Ergebnis als auch den extrahierten Text auf vertrauliche Angaben und indirekte Identifikatoren prüfen. Die Anwendung lädt selbst nichts hoch.
 
 ## Textquelle auswählen
 
@@ -135,7 +155,7 @@ Der Build erzeugt `dist/pdf-compare-offline-1.4.1.html` und `dist/pdf-compare-of
 | `src/results.js` | Scrollbare Originale und Fundstellen nach Bewertung |
 | `src/review.js`, `src/workspace.js` | Prüfhinweise, Filter, Kategorien, lokale Sicherung und Versionswechsel |
 | `src/gestures.js`, `src/print.js` | Touch-Bedienung, Vorladen und PDF-Druckvorschau |
-| `src/redact.js`, `src/redact_pdf.js` | Schwärzungswerkzeuge, Begriffsliste und Export aus bereinigten Bilddaten |
+| `src/redact*.js` | Schwärzungswerkzeuge, Gesten, Suchregeln und bereinigter PDF-Export mit optionaler OCR |
 | `src/projects.js` | Bewertungen, Navigation, Projekte und HTML-Bericht |
 | `vendor/` | Lokale Browserbibliotheken, Schriftarten und Sprachdaten |
 | `tests/check.py` | Offline-Browsertest mit temporären PDFs |
@@ -162,7 +182,7 @@ python tests/review.py
 python tests/redaction.py
 ```
 
-`tests/redaction.py` prüft unter anderem die lokale Liste, Touch-Bedienung, OCR und gedrehte Seiten. Der Test untersucht die PDF-Objekte und die dekomprimierten Bildpunkte der heruntergeladenen Kopie.
+`tests/redaction.py` prüft unter anderem die lokale Liste, Suchregeln, Mehrfingergesten, PDF-Schwärzungsannotationen, OCR und gedrehte Seiten. Der Test untersucht die PDF-Objekte und die dekomprimierten Bildpunkte der heruntergeladenen Kopie.
 
 Optional kann die Umgebungsvariable `CHROMIUM` auf eine vorhandene Chromium-Programmdatei zeigen. Der Test erzeugt zwei vierseitige PDFs mit acht Abweichungen. Er prüft die Detailansicht, das synchronisierte Scrollen und Blättern, das Ignorieren und Wiederherstellen, den Bericht und die Übereinstimmung von OCR-Texten, Positionen und Änderungsbereichen. Die Browserläufe erfolgen offline. Bei zu wenigen Ressourcen meldet der Test, wenn die serielle Verarbeitung zum Einsatz kam.
 
