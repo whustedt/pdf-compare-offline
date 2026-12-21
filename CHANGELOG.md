@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 1.4.1
 
 - Beim Zoomen mit zwei Fingern bleiben beide PDFs an der aktuellen Leseposition. Das gilt auch beim getrennten Scrollen und in der Detailansicht.
 
