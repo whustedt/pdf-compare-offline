@@ -1,4 +1,4 @@
-# PDF Compare Offline 2.0.0
+# PDF Compare Offline 2.1.0
 
 Zwei Fassungen eines Dokuments lokal im Browser vergleichen. Der Inhaltsvergleich folgt dem Text über Seitenumbrüche hinweg. Fügt jemand auf Seite 2 einen Absatz ein, kann das Werkzeug den unveränderten Folgetext auch auf Seite 3 wiederfinden.
 
@@ -6,8 +6,8 @@ Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei 
 
 ## Schnellstart auf dem Mac
 
-1. Unter **Releases → PDF Compare Offline 2.0.0 → Assets** das Anwendungspaket `pdf-compare-offline-2.0.0.zip` herunterladen und entpacken. Das automatisch erzeugte Quellcodearchiv enthält die Anwendung als Quelltext. Wer den Quelltext nutzt, findet die Anleitung unter [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen).
-2. Die entpackte Datei `pdf-compare-offline-2.0.0.html` in einer aktuellen Version von Chrome öffnen. JavaScript und WebAssembly müssen verfügbar sein.
+1. Unter **Releases → PDF Compare Offline 2.1.0 → Assets** das Anwendungspaket `pdf-compare-offline-2.1.0.zip` herunterladen und entpacken. Das automatisch erzeugte Quellcodearchiv enthält die Anwendung als Quelltext. Wer den Quelltext nutzt, findet die Anleitung unter [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen).
+2. Die entpackte Datei `pdf-compare-offline-2.1.0.html` in einer aktuellen Version von Chrome öffnen. JavaScript und WebAssembly müssen verfügbar sein.
 3. Das Original auf **A** und die neue Fassung auf **B** ziehen. Der Vergleich startet automatisch.
 4. Tippe auf die Seitenangabe einer Änderung, um beide Originale zu prüfen. Mit **Seiten vergleichen** blätterst du durch beide PDFs. **Filtern & suchen** grenzt die Liste ein.
 5. Um später weiterzumachen, wähle **Speichern & laden → Prüfstand speichern**. Öffne beim nächsten Mal dieselben PDFs und wähle **Prüfstand laden**.
@@ -144,7 +144,7 @@ Im Stammverzeichnis mit Python 3.10 oder neuer ausführen. Für den Build genüg
 python3 build.py
 ```
 
-Der Build erzeugt `dist/pdf-compare-offline-2.0.0.html` und `dist/pdf-compare-offline-2.0.0.zip`. Das ZIP enthält nur die einsatzbereite HTML-Datei und eignet sich als Anhang für ein GitHub-Release.
+Der Build erzeugt `dist/pdf-compare-offline-2.1.0.html` und `dist/pdf-compare-offline-2.1.0.zip`. Das ZIP enthält nur die einsatzbereite HTML-Datei und eignet sich als Anhang für ein GitHub-Release.
 
 | Pfad | Inhalt |
 | --- | --- |

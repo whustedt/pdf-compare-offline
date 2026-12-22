@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht
+## PDF Compare Offline 2.1.0
 
 - Die Textauswahl kann alle Vorkommen markieren und den Suchbegriff direkt in die lokale Liste aufnehmen.
 - Die Bereichssuche findet wiederkehrende Logos und Briefköpfe mit einstellbarer Scan-Toleranz.
