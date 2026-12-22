@@ -44,6 +44,16 @@ for (const [rule, input, expected] of [
   ['address', 'in der Karl Marx Straße 24b', 'Karl Marx Straße 24b'],
   ['address', 'Am Alten Markt 12', 'Am Alten Markt 12'],
   ['address', 'Im Jahr 2023 begann der Vertrag.', ''],
+  ['address', '§ 182 BGB und § 123 Absatz 4', ''],
+  ['address', '§ 1234 BGB, §1234 Absatz 4 und §§ 1234–1235 BGB', ''],
+  ['address', '§ 1234 EStG sowie §§ 1234, 1235 MusterG', ''],
+  ['address', '8182 BGB und 8123 Absatz 4', ''],
+  ['address', '§ 182, 10115 Berlin', '10115 Berlin'],
+  [
+    'address',
+    '§ 1234 BGB, Hauptstraße 5, 10115 Berlin',
+    'Hauptstraße 5, 10115 Berlin',
+  ],
   [
     'email',
     'An jane.doe+arbeit@example.org senden',

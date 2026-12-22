@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Die Textauswahl kann alle Vorkommen markieren und den Suchbegriff direkt in die lokale Liste aufnehmen.
+- Die Bereichssuche findet wiederkehrende Logos und Briefköpfe mit einstellbarer Scan-Toleranz.
+- Im Modus „Entfernen“ lassen sich einzelne oder mehrere Markierungen ohne Rückfrage entfernen und zusammen wiederherstellen.
+- Die Anschriftensuche überspringt Paragraphenangaben und typische OCR-Verwechslungen.
+
 ## PDF Compare Offline 2.0.0
 
 - Die Namenssuche lässt Anreden und Titel stehen. Telefon- und Adressregeln überspringen erkannte Datumsangaben.
