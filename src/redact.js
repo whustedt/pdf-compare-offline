@@ -121,10 +121,16 @@ function setupRedaction() {
     patterns = [...$('redPatterns').querySelectorAll('input')],
     view = $('redView'),
     choice = $('redChoice'),
+    similar = $('redSimilar'),
+    repeat = $('redRepeat'),
     defaults = $('redDefaults'),
     confirmation = $('redConfirm'),
     storageKey = 'pdfCompare.redactionTerms.v1',
-    status = (s) => ($('redStatus').textContent = s);
+    status = (s) => {
+      repeat.hidden = true;
+      $('redStatus').hidden = false;
+      $('redStatus').textContent = s;
+    };
   let task,
     doc,
     pages = [],
@@ -134,6 +140,7 @@ function setupRedaction() {
     book,
     enabled = [],
     drag,
+    template,
     selection = [],
     running = false,
     stopped = false,
@@ -231,6 +238,14 @@ function setupRedaction() {
     if (enabled.includes('people') && $('redNameMode').value === 'extended')
       enabled.push('peopleExtra');
     terms = $('redTerms').value.trim();
+    savePreferences();
+    if (doc) applyTerms();
+    defaults.close();
+    if (!persistent)
+      status('Liste nur für diese Sitzung. Bitte als TXT sichern.');
+    else if (!doc) status('Begriffsliste lokal gespeichert.');
+  };
+  function savePreferences() {
     try {
       localStorage.setItem(storageKey + '.patterns', enabled.join(','));
       if (terms) localStorage.setItem(storageKey, terms);
@@ -239,12 +254,7 @@ function setupRedaction() {
     } catch {
       persistent = false;
     }
-    if (doc) applyTerms();
-    defaults.close();
-    if (!persistent)
-      status('Liste nur für diese Sitzung. Bitte als TXT sichern.');
-    else if (!doc) status('Begriffsliste lokal gespeichert.');
-  };
+  }
 
   function hint() {
     const mode = view.dataset.tool;
@@ -252,6 +262,10 @@ function setupRedaction() {
       status('Mit einem Finger markieren, mit zwei scrollen oder zoomen.');
     else if (mode === 'text')
       status('Wort antippen oder Text auswählen. Mit zwei Fingern scrollen.');
+    else if (mode === 'erase')
+      status(
+        'Antippen oder Mittelpunkte einrahmen, um Markierungen sofort zu entfernen.',
+      );
     else status('Zum Verschieben ziehen. Markierung zum Entfernen antippen.');
   }
   function tool(mode) {
@@ -265,10 +279,12 @@ function setupRedaction() {
   }
   for (const b of editor.querySelectorAll('[data-mode]'))
     b.onclick = () => tool(b.dataset.mode);
-  function box({ page, x, y, w, h }, draft) {
+  function box(mark, draft) {
+    const { page, x, y, w, h } = mark;
     if (x >= 1 || y >= 1 || x + w <= 0 || y + h <= 0) return;
     const el = add(book.slots[page - 1], 'div');
     if (draft) el.className = 'draft';
+    else overlays.set(mark, el);
     Object.assign(el.style, {
       left: x * 100 + '%',
       top: y * 100 + '%',
@@ -276,10 +292,15 @@ function setupRedaction() {
       height: h * 100 + '%',
     });
   }
-  function preview(draft = []) {
+  function preview(draft = [], removing = []) {
     view.querySelectorAll('.draft').forEach((el) => el.remove());
+    view
+      .querySelectorAll('.removing')
+      .forEach((el) => el.classList.remove('removing'));
+    for (const m of removing) overlays.get(m)?.classList.add('removing');
     for (const m of draft) box(m, true);
   }
+  const overlays = new WeakMap();
   function paint() {
     if (!book) return;
     view.querySelectorAll('.redPaper div').forEach((el) => el.remove());
@@ -287,7 +308,7 @@ function setupRedaction() {
     $('redCount').textContent = marks.size + ' markiert';
     $('redUndo').disabled = !history.length;
   }
-  function change(added, removed = []) {
+  function change(added, removed = [], sourceArea = null) {
     const fresh = added.filter((w) => !marks.has(w));
     // A user may explicitly protect a word already selected by a rule.
     // Keep that choice even if the corresponding rule is later turned off.
@@ -297,18 +318,25 @@ function setupRedaction() {
     clearDownload();
     for (const m of removed) marks.delete(m);
     for (const m of fresh) marks.add(m);
-    history.push({ fresh, removed, manual });
+    history.push({ fresh, removed, manual, sourceArea });
     paint();
   }
   $('redUndo').onclick = () => {
     clearDownload();
-    const { fresh, removed, manual } = history.pop();
+    const { fresh, removed, manual, sourceArea } = history.pop();
     for (const word of manual) automatic.add(word);
     for (const m of fresh) marks.delete(m);
     for (const m of removed) marks.add(m);
     paint();
     hint();
+    if (sourceArea && view.dataset.tool === 'area') offerSearch(sourceArea);
   };
+  function offerSearch(area) {
+    template = area;
+    $('redStatus').hidden = true;
+    repeat.textContent = 'Alle Vorkommen schwärzen';
+    repeat.hidden = false;
+  }
   function reviewMarks(checked) {
     $('redReview').checked = checked;
     view.classList.toggle('review', checked);
@@ -342,7 +370,7 @@ function setupRedaction() {
   }
   function draft(p) {
     const { x, y } = drag.start;
-    if (view.dataset.tool === 'area')
+    if (view.dataset.tool !== 'text')
       return [
         {
           page: drag.page,
@@ -357,6 +385,25 @@ function setupRedaction() {
     if (i < 0 || j < 0) return [];
     return pages[drag.page - 1].slice(Math.min(i, j), Math.max(i, j) + 1);
   }
+  function hitAt(page, p) {
+    return [...marks].reverse().find((m) => m.page === page && contains(m, p));
+  }
+  function eraseTargets(rect) {
+    if (
+      Math.hypot(
+        rect.w * drag.paper.offsetWidth,
+        rect.h * drag.paper.offsetHeight,
+      ) < 5
+    ) {
+      const hit = hitAt(rect.page, drag.start);
+      return hit ? [hit] : [];
+    }
+    return [...marks].filter(
+      (m) =>
+        m.page === rect.page &&
+        contains(rect, { x: m.x + m.w / 2, y: m.y + m.h / 2 }),
+    );
+  }
   const handlers = {
     start(e, paper) {
       const page = +paper.dataset.page;
@@ -369,7 +416,12 @@ function setupRedaction() {
       preview(draft(start));
     },
     move(e) {
-      if (drag) preview(draft(point(e, drag.paper)));
+      if (!drag) return;
+      const boxes = draft(point(e, drag.paper));
+      preview(
+        boxes,
+        view.dataset.tool === 'erase' ? eraseTargets(boxes[0]) : [],
+      );
     },
     cancel() {
       drag = null;
@@ -377,15 +429,24 @@ function setupRedaction() {
     },
     remove(e, paper) {
       const p = point(e, paper);
-      const hit = [...marks]
-        .reverse()
-        .find((m) => m.page === +paper.dataset.page && contains(m, p));
+      const hit = hitAt(+paper.dataset.page, p);
       if (hit && confirm('Diese Markierung entfernen?')) change([], [hit]);
     },
     end(e) {
       if (!drag) return;
       const paper = drag.paper;
       selection = draft(point(e, paper));
+      if (view.dataset.tool === 'erase') {
+        const removed = eraseTargets(selection[0]);
+        handlers.cancel();
+        change([], removed);
+        status(
+          removed.length
+            ? removed.length + ' entfernt. Mit ↶ rückgängig machen.'
+            : 'Keine Markierung getroffen.',
+        );
+        return;
+      }
       drag = null;
       preview();
       if (!selection.length) {
@@ -394,12 +455,17 @@ function setupRedaction() {
       }
       if (view.dataset.tool === 'area') {
         const m = selection[0];
-        if (m.w * paper.offsetWidth >= 1 && m.h * paper.offsetHeight >= 1)
+        if (m.w * paper.offsetWidth >= 1 && m.h * paper.offsetHeight >= 1) {
           change([m]);
+          offerSearch(m);
+        }
         return;
       }
       preview(selection);
       $('redSelected').textContent = selection.map((w) => w.text).join(' ');
+      $('redSaveHint').textContent = persistent
+        ? 'Die Liste bleibt unverschlüsselt in diesem Browser gespeichert.'
+        : 'Liste nur für diese Sitzung. Bitte als TXT sichern.';
       choice.showModal();
     },
   };
@@ -409,17 +475,68 @@ function setupRedaction() {
     change(selection);
     choice.close();
   };
-  $('redAll').onclick = () => {
+  $('redAll').onclick = () => markAll(false);
+  $('redAllSave').onclick = () => markAll(true);
+  function markAll(save) {
     const query = $('redSelected').textContent.replace(
       /^[\p{P}]+|[\p{P}]+$/gu,
       '',
     );
-    const found = redactionMatches(pages, [
-      query || $('redSelected').textContent,
-    ]);
+    const term = query || $('redSelected').textContent;
+    const found = redactionMatches(pages, [term]);
     change([...new Set([...selection, ...found])]);
-    status(found.length + ' passende Wörter. Alle Seiten prüfen.');
+    let message = found.length + ' passende Wörter. Alle Seiten prüfen.';
+    if (save) {
+      const key = redactionKey(term);
+      if (!terms.split('\n').some((line) => redactionKey(line) === key))
+        terms = terms ? terms + '\n' + term : term;
+      savePreferences();
+      message += persistent
+        ? ' Begriff in der lokalen Liste.'
+        : ' Liste nur für diese Sitzung. Bitte als TXT sichern.';
+    }
+    status(message);
     choice.close();
+  }
+  repeat.onclick = () => similar.showModal();
+  $('redKeep').onclick = () => similar.close();
+  $('redFind').onclick = async () => {
+    similar.close();
+    lockEditor(true);
+    try {
+      const matches = await findRedactionAreas(
+        doc,
+        template,
+        $('redTolerance').value,
+        (n) => progress('Suche ähnliche Bereiche', n),
+      );
+      if (stopped) throw new Error('Abbruch');
+      if (!matches) {
+        status(
+          'Vorlage zu klein oder zu gleichförmig. Nur die Auswahl wurde markiert.',
+        );
+        return;
+      }
+      if (!matches.length) {
+        offerSearch(template);
+        repeat.textContent = 'Keine weiteren Treffer · Erneut suchen';
+        return;
+      }
+      change(matches, [], template);
+      status(
+        (matches.length === 1
+          ? '1 weiterer Bereich'
+          : matches.length + ' weitere Bereiche') +
+          ' markiert. Alle Seiten prüfen.',
+      );
+    } catch {
+      status(
+        (stopped ? 'Suche abgebrochen.' : 'Suche fehlgeschlagen.') +
+          ' Nur die Auswahl wurde markiert.',
+      );
+    } finally {
+      lockEditor(false);
+    }
   };
   function lockEditor(value) {
     running = value;
@@ -449,7 +566,7 @@ function setupRedaction() {
     book?.close();
     book = null;
     task?.destroy().catch(() => {});
-    task = doc = drag = null;
+    task = doc = drag = template = null;
     pages = [];
     history = [];
     automatic = new Set();
@@ -479,7 +596,7 @@ function setupRedaction() {
     e.preventDefault();
     $('redClose').click();
   };
-  for (const dialog of [editor, choice, defaults, confirmation]) {
+  for (const dialog of [editor, choice, similar, defaults, confirmation]) {
     dialog.onkeydown = (e) => {
       e.stopPropagation();
       if (
@@ -592,6 +709,7 @@ function setupRedaction() {
     hint();
   }
   $('redExport').onclick = () => {
+    hint();
     clearDownload();
     $('redSummary').textContent = marks.size
       ? marks.size +

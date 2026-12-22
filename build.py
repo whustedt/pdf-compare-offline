@@ -21,7 +21,8 @@ def build():
     data = {f.name: encode(f) for f in sorted(VENDOR.glob("*/*"))
             if f.suffix in {".bcmap", ".ttf", ".pfb", ".wasm", ".js"}}
     modules = ("app", "compare", "pipeline", "ocr", "viewer", "visual", "projects", "results",
-               "review", "workspace", "gestures", "print", "redact_pdf", "redact_view", "redact_patterns", "redact")
+               "review", "workspace", "gestures", "print", "redact_pdf", "redact_view",
+               "redact_patterns", "redact_images", "redact")
     app = "\n".join((ROOT / f"src/{name}.js").read_text(encoding="utf-8") for name in modules)
     app = app.replace("ASSETS", json.dumps(data))
     for key, name in {

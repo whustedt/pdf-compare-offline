@@ -7,11 +7,18 @@ const nonPersonalExpressions = [
   /(?<!\p{L})(?:Vielen\s+(?:herzlichen\s+)?Dank|Herzlichen\s+Dank|Besten\s+Dank|(?:Liebe|Viele|Beste|Freundliche|Herzliche)\s+Grüße)(?!\p{L})/giu,
   /(?<!\p{L})(?:(?:(?:Grundstücks|Wohnungs)?Eigentümer|(?:Ver)?Mieter)(?:in(?:nen)?|n|s)?|(?:Kolleg|Kund)(?:en|innen)|Damen|Herren)(?!\p{L})/giu,
 ];
-// Keep offsets aligned with the OCR and PDF word spans, including when a
-// date is split across words or a telephone number follows it on the same line.
+// Preserve the original offsets, including when a match spans multiple words.
 function blankMatch(value) {
   return '#'.repeat(value.length);
 }
+// Section numbers can resemble postcodes, especially when OCR merges a
+// paragraph sign with the digits (e.g. "8123 Absatz 4").
+// A comma can also introduce a real postcode ("§ 182, 8001 Zürich").
+// Only extend a list through numbers followed by a law abbreviation.
+const sectionListPattern =
+  /§\s*\d+[a-z]?(?:\s*(?:[-–,]|bis|und)\s*\d+[a-z]?)+(?=\s+(?:\p{Lu}\p{L}*\p{Ll}(?:G|GB|GO|PO|VO)|GG|BGB|HGB|ZPO|BAG|WEG)(?!\p{L}))/gu;
+const sectionPattern =
+  /§\s*\d+[a-z]?|\b\d{3,5}\s+(?=(?:Abs\.|Absatz\b|Satz\b|BGB\b|ZPO\b|StGB\b|HGB\b))/giu;
 const datePattern =
   /\b(?:(?:0?[1-9]|[12]\d|3[01])\s*[./-]\s*(?:0?[1-9]|1[0-2])\s*[./-]\s*(?:\d{4}|\d{2})|\d{4}\s*-\s*(?:0[1-9]|1[0-2])\s*-\s*(?:0[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])\s*\.\s*(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+\d{4})\b/giu;
 const nameContext =
@@ -79,6 +86,10 @@ function patternMatches(pages, enabled) {
     for (const category of enabled) {
       let input =
         category === 'date' || category === 'email' ? text : withoutDates;
+      if (category === 'address')
+        input = input
+          .replace(sectionListPattern, blankMatch)
+          .replace(sectionPattern, blankMatch);
       if (category === 'people' || category === 'peopleExtra') {
         input = candidates;
         if (category === 'peopleExtra') {
