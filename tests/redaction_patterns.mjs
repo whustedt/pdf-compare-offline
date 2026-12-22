@@ -49,6 +49,9 @@ for (const [rule, input, expected] of [
   ['address', '§ 1234 EStG sowie §§ 1234, 1235 MusterG', ''],
   ['address', '8182 BGB und 8123 Absatz 4', ''],
   ['address', '§ 182, 10115 Berlin', '10115 Berlin'],
+  ['address', '§ 182, 8001 Zürich', '8001 Zürich'],
+  ['address', '§§ 182, 183 und 1010 Wien', '1010 Wien'],
+  ['address', '§§ 1234, 1235 BGB, 8001 Zürich', '8001 Zürich'],
   [
     'address',
     '§ 1234 BGB, Hauptstraße 5, 10115 Berlin',
