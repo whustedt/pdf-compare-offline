@@ -8,7 +8,7 @@ Verwende die aktuelle Veröffentlichung und einen aktuellen Browser. Prüfe heru
 
 Dependabot gruppiert wöchentliche Updates nach GitHub Actions, Python-Tests, npm-Werkzeugen und Offline-Bibliotheken. Die npm-Lockdatei legt die Versionen und die Integritätswerte der Pakete fest.
 
-Bei Pull Requests und Pushes auf `main` prüft die CI zuerst die vorhandenen Prüfsummen. Anschließend synchronisiert sie die ausgewählten Dateien aus `npm ci --ignore-scripts`, die Versionsangaben und die Prüfsummen. Bei Änderungen liegt der Patch als `vendor.patch` im Artefakt `tested-package`. Bei einem Update vor dem Merge Lizenzänderungen, neue Dateinamen und die Kompatibilität der OCR-Komponenten prüfen.
+Bei Pull Requests und Pushes auf `main` prüft die CI zuerst die vorhandenen Prüfsummen. Anschließend synchronisiert sie die ausgewählten Dateien aus `npm ci --ignore-scripts`, die Versionsangaben und die Prüfsummen. Bei Änderungen übergibt nur der Lauf auf `main` den Patch als `vendor.patch` im Artefakt `tested-package` an den nächsten Job. [PR-Artefakte](docs/entwicklung.md#artefakte-im-pull-request) enthalten die getestete HTML-Datei sowie separat Screenshots und Messwerte. Bei einem Update vor dem Merge Lizenzänderungen, neue Dateinamen und die Kompatibilität der OCR-Komponenten prüfen.
 
 Nur nach einem erfolgreichen Testlauf auf `main` übernimmt ein eigener Job den getesteten Patch ohne Force-Push. Hat sich der Branch inzwischen geändert, übernimmt der Lauf des neueren Commits die Synchronisierung. Vor dem Release den Abschluss abwarten. Releases und Tags prüfen die Dateien ohne automatische Korrektur. Der lokale Offline-Build bleibt ohne npm möglich.
 

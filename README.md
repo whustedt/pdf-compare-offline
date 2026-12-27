@@ -4,6 +4,8 @@ Zwei Fassungen eines Dokuments lokal im Browser vergleichen. Der Inhaltsvergleic
 
 Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei und enthält die deutsche Texterkennung (OCR). Sie funktioniert offline, ohne Server oder Benutzerkonto.
 
+Die [technische Dokumentation](docs/technik.md) erklärt Architektur, Vergleichsverfahren und Schwärzung sowie die Entwicklung vom Quellcode bis zum geprüften Download.
+
 ## Schnellstart auf dem Mac
 
 1. Unter **Releases → PDF Compare Offline 2.1.0 → Assets** das Anwendungspaket `pdf-compare-offline-2.1.0.zip` herunterladen und entpacken. Das automatisch erzeugte Quellcodearchiv enthält die Anwendung als Quelltext. Wer den Quelltext nutzt, findet die Anleitung unter [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen).
