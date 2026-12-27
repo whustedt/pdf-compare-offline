@@ -1,6 +1,6 @@
 # Build, Tests und GitHub Actions
 
-[Technische Dokumentation](technik.md) · [Lokale Tests](#lokale-tests) · [PR-Artefakte](#artefakte-im-pull-request) · [Releases](#veröffentlichung)
+[Technische Dokumentation](technik.md) · [Lokale Tests](#lokale-tests) · [PR-Artefakte](#artefakte-im-pull-request) · [Releases](#veröffentlichung) · [Dokumentation aktualisieren](#bebilderte-einführung-aktualisieren)
 
 ## Von den Quellen zur Offline-Datei
 
@@ -110,6 +110,36 @@ die Angabe vorhandener kompatibler Browserprogramme.
 | [redaction.py](../tests/redaction.py) | Bearbeitung, wiederkehrende Bildbereiche, OCR, Rotation und Aufbau der heruntergeladenen PDF bis zu dekomprimierten Bildpunkten |
 | [check.py](../tests/check.py) | Vergleich, Umbruch, Seitenzuordnung, Prüfstände, Dateifehler und OCR. Eine temporäre Testkopie gibt Text, Koordinaten und Änderungsbereiche zum Abgleich zwischen serieller und paralleler OCR frei. `CHECK_PARALLEL=1` simuliert ausreichende Ressourcen und verlangt die erfolgreiche Ausführung mit zwei Workern. |
 | [review.py](../tests/review.py) | Bedienung, Sicherung und Wiederherstellung, Übernahme von Bewertungen, Druckansicht, Offline-Betrieb, Layout und Ressourcenverbrauch |
+
+### Das Vertragsbeispiel nachstellen
+
+Mit der aktivierten Testumgebung und nach dem Build lassen sich die beiden
+PDFs von Seite 5 der [bebilderten Einführung](architektur.pdf) unter `dist/`
+erzeugen. Die zusätzliche Zeile in B steht vor dem Seitenwechsel.
+
+```sh
+python - <<'PY'
+import pymupdf
+
+for name, days in [("A", 12), ("B", 15)]:
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((60, 180), "Vertrag über die Lieferung der bestellten Produkte.")
+        page = pdf.new_page()
+        page.insert_text((60, 165), "Die Leistung gilt mit der Abnahme als erbracht.")
+        if name == "B":
+            page.insert_text((60, 198), "Die Abnahme wird schriftlich bestätigt.")
+            page = pdf.new_page()
+        page.insert_text((60, 255), f"Zahlbar in {days} Tagen.")
+        page.insert_text((60, 380), "Der Versand erfolgt frei Haus.")
+        pdf.save(f"dist/Vertrag-{name}.pdf")
+PY
+```
+
+In der gebauten HTML-Datei „PDF-Text“ wählen und `Vertrag-A.pdf` und
+`Vertrag-B.pdf` in dieser Reihenfolge laden. Die erste Fundstelle ist der
+eingefügte Satz auf Seite 2. Die zweite trägt den Hinweis „Frist“ und
+verbindet die 12 auf Seite 2 mit der 15 auf Seite 3. In der Druckvorschau
+lassen sich die markierten Originale mit der Zeichnung auf Seite 8 abgleichen.
 
 ### Einen Vergleich im Debugger verfolgen
 
@@ -248,3 +278,25 @@ In beiden Fällen lädt `release` das Artefakt `tested-package` herunter,
 prüft die SHA-256-Summe des ZIP und veröffentlicht das geprüfte ZIP samt
 Prüfsummendatei und Release-Notizen mit `gh release create --verify-tag`.
 Zwischen Browsertest und Veröffentlichung findet kein weiterer Build statt.
+
+## Bebilderte Einführung aktualisieren
+
+Die Quelle der [Einführung](architektur.pdf) ist [architektur.html](architektur.html).
+Jeder Abschnitt unter `main` entspricht einer Druckseite. Texte, SVG-Zeichnungen
+und Drucklayout stehen in derselben Datei. Die Links zum Code verweisen auf
+den beschriebenen Versions-Tag. Bei einem Versionswechsel auch die Beispiele,
+die Seitenangaben in der [Übersicht](technik.md) und die Linkziele prüfen.
+
+In der [Testumgebung](#lokale-tests) mit installiertem Chromium genügt im
+Stammverzeichnis des Repositorys dieser Aufruf.
+
+```sh
+python docs/render.py
+```
+
+[render.py](render.py) setzt die HTML-Datei offline mit Chromium, prüft die
+Seitenränder, Seitenzahl und die Links zum Weiterblättern. Es schreibt
+`docs/architektur.pdf` und das [Vorschaubild](architektur-vorschau.png).
+Anschließend die Seiten auf Textumbrüche und lesbare Beschriftungen prüfen
+und beide Ausgaben mit der HTML-Quelle einchecken. Der Anwendungsbuild und
+die Downloads im Pull Request bleiben davon unabhängig.

@@ -4,7 +4,7 @@ Zwei Fassungen eines Dokuments lokal im Browser vergleichen. Der Inhaltsvergleic
 
 Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei und enthält die deutsche Texterkennung (OCR). Sie funktioniert offline, ohne Server oder Benutzerkonto.
 
-Die [technische Dokumentation](docs/technik.md) erklärt Architektur, Vergleichsverfahren und Schwärzung sowie die Entwicklung vom Quellcode bis zum geprüften Download.
+Wie findet der Browser eine geänderte Zahlungsfrist, wenn der Satz auch noch die Seite wechselt? [Architektur in Bildern (PDF)](docs/architektur.pdf) zeigt den Weg vom Vertrag zum Prüfbericht. Die [technische Dokumentation](docs/technik.md) vertieft die Verfahren und erklärt Schwärzung, Build und Auslieferung.
 
 ## Schnellstart auf dem Mac
 

@@ -1,28 +1,39 @@
 # Technische Dokumentation
 
-PDF Compare Offline führt zwei Arbeitsabläufe in einer lokalen HTML-Datei aus.
+Im Vertragsentwurf A steht „Zahlbar in 12 Tagen“ auf Seite 2. In B steht
+„Zahlbar in 15 Tagen“ auf Seite 3. Wie findet PDF Compare Offline die
+geänderte Zahl und zeigt sie an der richtigen Stelle in beiden Originalen?
+
+[![Zwei PDFs, eine neue Zahlungsfrist. Die bebilderte Einführung öffnen.](architektur-vorschau.png)](architektur.pdf)
+
+**[Architektur in Bildern herunterladen (PDF, 15 Seiten)](architektur.pdf)**
+oder die [HTML-Fassung](architektur.html) speichern und offline im Browser
+öffnen. Die Zeichnungen führen durch das Beispiel. Über die Links am
+Seitenfuß gelangt man zum jeweiligen Quellcode auf GitHub für **2.1.0**.
+Die [README](../README.md) erklärt die Bedienung.
+
+## Vom Beispiel zum Quellcode
+
+| Seiten | Frage | Vertiefung |
+| --- | --- | --- |
+| 2 | Was bringt die HTML-Datei mit und was stellt der Browser bereit? | [Laufzeitarchitektur](#laufzeitarchitektur) |
+| 3–7 | Wie erkennt die Anwendung den Satz trotz Seitenwechsel und wann braucht sie OCR? | [Textquellen, Vergleich und Seitenbild](vergleich.md) |
+| 8–9 | Wie kommt die Zahl in den Bericht und wie lässt sich eine Bewertung in die nächste Fassung übernehmen? | [Ansichten, Prüfstände und Berichte](pruefstaende.md) |
+| 10–11 | Wie verschwinden Name und Logo aus dem Bild und der durchsuchbaren Textschicht? | [Schwärzung und PDF-Erzeugung](schwaerzung.md) |
+| 12–14 | Wie entsteht die Offline-Datei und welcher Stand landet im PR oder Release? | [Build, Tests und GitHub Actions](entwicklung.md) |
+| 15 | Wie wurde aus dem Wortvergleich ein Werkzeug zum Prüfen und Schwärzen? | [Entwicklung seit 1.0](#wie-die-architektur-gewachsen-ist) |
+
+Zum Ausprobieren lassen sich die [beiden Vertragsentwürfe erzeugen](entwicklung.md#das-vertragsbeispiel-nachstellen).
+Ein zweites Beispiel zeigt an [drei Haltepunkten](entwicklung.md#einen-vergleich-im-debugger-verfolgen)
+die Daten vor und nach dem Wortvergleich.
+
+## Laufzeitarchitektur
+
 Beim **Vergleich** dienen die Originale als Belege für Änderungen. Bewertungen
 und Kommentare lassen sich getrennt von den PDFs speichern. Bei der
 **Schwärzung** entsteht aus dem sichtbaren Inhalt eines einzelnen Dokuments
 eine neue PDF. Diese unterschiedlichen Ausgaben bestimmen, welche Daten die
 Anwendung jeweils bis zum Export aufbewahrt.
-
-Die Beschreibung bezieht sich auf den Quellstand von **2.1.0**. Die
-[README](../README.md) erklärt die Bedienung. Für die technische Lektüre
-gibt es vier Einstiege.
-
-| Fragestellung | Kapitel |
-| --- | --- |
-| Wie wird eine Änderung über einen Seitenumbruch hinweg gefunden und im Original verortet? | [Textquellen, Vergleich und Seitenbild](vergleich.md) |
-| Welche Bewertung gehört zu welcher Änderung, auch bei einer neuen Fassung? | [Ansichten, Prüfstände und Berichte](pruefstaende.md) |
-| Was geschieht zwischen der Auswahl eines Wortes und den Bildpunkten der exportierten PDF? | [Schwärzung und PDF-Erzeugung](schwaerzung.md) |
-| Wie entsteht die Offline-Datei und welcher Stand landet im PR oder Release? | [Build, Tests und GitHub Actions](entwicklung.md) |
-
-Wer den Ablauf selbst verfolgen möchte, kann mit [zwei synthetischen PDFs
-und drei Haltepunkten](entwicklung.md#einen-vergleich-im-debugger-verfolgen)
-die Daten vor und nach dem Wortvergleich untersuchen.
-
-## Laufzeitarchitektur
 
 ```mermaid
 flowchart TD
