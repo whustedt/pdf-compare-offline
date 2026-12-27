@@ -22,7 +22,7 @@ def build():
             if f.suffix in {".bcmap", ".ttf", ".pfb", ".wasm", ".js"}}
     modules = ("app", "compare", "pipeline", "ocr", "viewer", "visual", "projects", "results",
                "review", "workspace", "gestures", "print", "redact_pdf", "redact_view",
-               "redact_patterns", "redact_images", "redact")
+               "redact_patterns", "redact_images", "redact", "ios")
     app = "\n".join((ROOT / f"src/{name}.js").read_text(encoding="utf-8") for name in modules)
     app = app.replace("ASSETS", json.dumps(data))
     for key, name in {
@@ -54,9 +54,12 @@ def build():
         page = page.replace(key, content)
     target = DIST / f"pdf-compare-offline-{VERSION}.html"
     target.write_bytes(page.encode("utf-8"))
+    launcher = DIST / "PDFStart.py"
+    launcher.write_bytes((ROOT / launcher.name).read_bytes())
     with zipfile.ZipFile(target.with_suffix(".zip"), "w") as archive:
-        archive.writestr(zipfile.ZipInfo(target.name), target.read_bytes(),
-                         compress_type=zipfile.ZIP_DEFLATED)
+        for file in (target, launcher):
+            archive.writestr(zipfile.ZipInfo(file.name), file.read_bytes(),
+                             compress_type=zipfile.ZIP_DEFLATED)
     print(target)
 
 

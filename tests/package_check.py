@@ -33,8 +33,10 @@ def main():
     package = dist / (stem + ".zip")
     page = dist / (stem + ".html")
     with zipfile.ZipFile(package) as archive:
-        if archive.namelist() != [page.name] or archive.read(page.name) != page.read_bytes():
+        if archive.namelist() != [page.name, "PDFStart.py"] or archive.read(page.name) != page.read_bytes():
             raise SystemExit("Expected the exact standalone HTML in the release ZIP")
+        if archive.read("PDFStart.py") != (ROOT / "PDFStart.py").read_bytes():
+            raise SystemExit("Incorrect Pythonista launcher")
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     (dist / (package.name + ".sha256")).write_text(
         f"{digest}  {package.name}\n", encoding="ascii")

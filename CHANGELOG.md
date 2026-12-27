@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+- Auf iPhone und iPad öffnet ein Kurzbefehl mit Pythonista eine geteilte PDF zum Schwärzen oder zwei PDFs zum Vergleich in Safari. Das optionale Startskript liegt im ZIP.
+
 ## PDF Compare Offline 2.1.0
 
 - Die Textauswahl kann alle Vorkommen markieren und den Suchbegriff direkt in die lokale Liste aufnehmen.

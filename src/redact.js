@@ -615,9 +615,12 @@ function setupRedaction() {
     };
   }
   $('redPick').onclick = () => $('redFile').click();
-  $('redFile').onchange = async (e) => {
+  $('redFile').onchange = (e) => {
     const f = e.target.files[0];
     e.target.value = '';
+    openRedaction(f);
+  };
+  async function openRedaction(f) {
     if (!f || running) return;
     let reader;
     lockEditor(true);
@@ -697,7 +700,7 @@ function setupRedaction() {
       }
       lockEditor(false);
     }
-  };
+  }
   // Opening and saving each use a fresh user gesture, even after long OCR jobs.
   const link = $('redDownload');
   function clearDownload() {
@@ -766,5 +769,6 @@ function setupRedaction() {
       lockEditor(false);
     }
   };
+  return openRedaction;
 }
-setupRedaction();
+const openSharedRedaction = setupRedaction();

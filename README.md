@@ -14,7 +14,21 @@ Die Oberfläche ist deutschsprachig. Die Anwendung besteht aus einer HTML-Datei 
 
 Für die Nutzung sind weder Python noch eine Installation der OCR erforderlich. Der Test für Daten-URLs läuft in Chromium und WebKit unter Linux. Das ersetzt keinen Test auf einem iPhone.
 
-### Start über iOS-Kurzbefehle
+## iPhone und iPad · PDFs direkt aus „Dateien“ öffnen
+
+**Eine PDF** öffnet den Arbeitsbereich **PDF schwärzen**. **Zwei PDFs** starten den Vergleich. Die erste von iOS übergebene Datei wird A, die zweite B. Das kann von der Reihenfolge beim Antippen abweichen. Prüfe deshalb die Dateinamen über dem Ergebnis.
+
+### Einmalig mit Pythonista 3.4 und Kurzbefehle einrichten
+
+1. Das ZIP mit `PDFStart.py` und `pdf-compare-offline-….html` entpacken. Beide Dateien in **denselben lokalen Ordner** in Pythonista importieren, etwa über **Teilen → Run Pythonista Script → Import File**. Nur eine passende HTML-Datei dort ablegen. Verwende beide Dateien aus demselben Paket. Die HTML-Datei aus Version 2.1.0 ohne Startskript unterstützt die Übergabe noch nicht.
+2. In **Kurzbefehle** einen Kurzbefehl „PDF prüfen“ erstellen. In den Details **Im Teilen-Menü anzeigen** aktivieren und oben als erlaubte Eingabe **PDFs** wählen.
+3. Die Pythonista-Aktion **Run Pythonista Script** hinzufügen und `PDFStart.py` auswählen. Die Optionen aufklappen. **Eingabedateien (Input Files)** auf **Kurzbefehleingabe** setzen und **Argumente (Arguments)** leer lassen. **Run in Pythonista** einschalten und **Auto-Return to Shortcuts** ausschalten. Eine einzige Aktion genügt. [Pythonista-Dokumentation zur Dateiübergabe](https://www.omz-software.com/pythonista/docs-3.4/py3/ios/shortcuts.html)
+
+Jetzt in **Dateien** eine oder zwei PDFs auswählen und **Teilen → PDF prüfen** antippen. Pythonista öffnet Safari. Beim ersten Mal ggf. die iOS-Zugriffsabfragen bestätigen. Ein direkter Start von `PDFStart.py` ohne Eingaben öffnet die normale Dateiauswahl der Anwendung.
+
+Das Skript verwendet nur `127.0.0.1:8765`. Einen früheren Server auf diesem Port vorher stoppen. Kurzbefehle übergibt temporäre Dateien. Das Skript bettet die PDFs in die einmalige lokale Antwort ein und beendet den Server nach der Übertragung. Die URL enthält weder Namen noch PDF-Daten. **Zum erneuten Öffnen wieder teilen.** Die geladene Seite kann vertrauliche Originaldaten enthalten. Die Seite selbst nicht als Webarchiv weitergeben. Bei großen PDFs können Speichergrenzen oder die Hintergrundbeschränkungen von iOS den Start unterbrechen.
+
+### Alternative ohne Pythonista
 
 Die entpackte HTML-Datei als Base64 ohne Zeilenumbrüche kodieren, `data:text/html;charset=utf-8;base64,` voranstellen und diese URL in Safari öffnen. Die PDFs erst in der Anwendung auswählen. Für die Projektkennungen steht eine lokale SHA-256-Bibliothek bereit, wenn Safari in diesem Kontext kein Web Crypto anbietet. PDF.js verwendet die kompatible Browserfassung mit ergänzten JavaScript-Funktionen. Bei großen PDFs können Speichergrenzen von iOS die Verarbeitung einschränken.
 
@@ -144,12 +158,13 @@ Im Stammverzeichnis mit Python 3.10 oder neuer ausführen. Für den Build genüg
 python3 build.py
 ```
 
-Der Build erzeugt `dist/pdf-compare-offline-2.1.0.html` und `dist/pdf-compare-offline-2.1.0.zip`. Das ZIP enthält nur die einsatzbereite HTML-Datei und eignet sich als Anhang für ein GitHub-Release.
+Der Build erzeugt `dist/pdf-compare-offline-2.1.0.html` und `dist/pdf-compare-offline-2.1.0.zip`. Das ZIP enthält die eigenständig nutzbare HTML-Datei und das optionale Pythonista-Skript `PDFStart.py`.
 
 | Pfad | Inhalt |
 | --- | --- |
 | `VERSION` | Versionsnummer für den Build, das Browserfenster und den Textbericht |
 | `src/index.html` | HTML-Vorlage, Bedienoberfläche und CSS |
+| `PDFStart.py`, `src/ios.js` | Übergabe aus iOS-Kurzbefehlen an Safari |
 | `src/app.js` | Dateizugriff, Ergebnisliste, Filter, Textbericht |
 | `src/compare.js`, `src/pipeline.js` | Textextraktion, Randprüfung, Vergleich und Seitenzuordnung |
 | `src/ocr.js` | OCR, Fortschritt und Zweitlesung |
@@ -177,8 +192,9 @@ Für die einmalige Einrichtung der Testumgebung wird Internetzugang benötigt. I
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r tests/requirements.txt
-python -m playwright install chromium
+python -m playwright install chromium webkit
 python build.py
+python tests/ios.py
 python tests/check.py
 python tests/review.py
 python tests/redaction.py
