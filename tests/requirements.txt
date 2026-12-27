@@ -1,2 +1,2 @@
-playwright==1.66.0
-PyMuPDF==2.2
+playwright==1.66.1
+PyMuPDF==2.3
