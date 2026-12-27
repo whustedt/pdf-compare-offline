@@ -44,6 +44,7 @@ jobs:
           cache-dependency-path: tests/requirements.txt
       - name: Check dependencies, sources and release preparation
         run: |
+          python tests/docs_check.py
           npm ci --ignore-scripts
           npm run lint
           sha256sum --quiet -c vendor.sha256

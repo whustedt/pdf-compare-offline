@@ -1,8 +1,8 @@
 # Ansichten, Prüfstände und Berichte
 
-[Technische Dokumentation](technik.md) · [Vergleich](vergleich.md) · [Schwärzung](schwaerzung.md)
+[Dokumentation](../README.md) · [Vergleich](vergleich.md) · [Dateiformat](#dateiformat) · [Berichte](#berichte)
 
-Alle Ansichten beziehen sich auf die Gruppen in `changes`. Ihre laufende
+Alle Ansichten beziehen sich auf die [Änderungsgruppen](vergleich.md#wortvergleich-im-worker) in `changes`. Ihre laufende
 Nummer dient der Navigation. Für die spätere Zuordnung einer Entscheidung
 braucht die Anwendung weitere Merkmale. Ein neu eingefügter Absatz kann
 schließlich alle folgenden Nummern verschieben.
@@ -11,8 +11,8 @@ schließlich alle folgenden Nummern verschieben.
 
 | Feld | Bildung | Verwendung |
 | --- | --- | --- |
-| `g.key` | `keyFor()` in [app.js](../src/app.js) serialisiert für jeden Bereich und beide Seiten die Seite, vertikale Position, Zeichenposition in der Zeile und geänderten Token. Bei einer Lücke am Ende dient das letzte Token als Bezug. | Wiedererkennen derselben Stelle, etwa beim Laden des Prüfstands |
-| `g.signature` | `prepareReview()` in [review.js](../src/review.js) serialisiert die geänderten Texte aus A und B je Teiländerung ohne Ortsangaben. | Gleichartige Änderungen gruppieren, gemeinsam bewerten und Kandidaten für die Übernahme finden |
+| `g.key` | `keyFor()` in [app.js](../../src/app.js) serialisiert für jeden Bereich und beide Seiten die Seite, vertikale Position, Zeichenposition in der Zeile und geänderten Token. Bei einer Lücke am Ende dient das letzte Token als Bezug. | Wiedererkennen derselben Stelle, etwa beim Laden des Prüfstands |
+| `g.signature` | `prepareReview()` in [review.js](../../src/review.js) serialisiert die geänderten Texte aus A und B je Teiländerung ohne Ortsangaben. | Gleichartige Änderungen gruppieren, gemeinsam bewerten und Kandidaten für die Übernahme finden |
 | `g.context` | SHA-256 über die serialisierten Textausschnitte beider Seiten einschließlich bis zu sechs Token vor und nach jeder Änderung | Gleiche Änderungen in unterschiedlicher Umgebung unterscheiden |
 
 Wird an drei Stellen „12“ durch „15“ ersetzt, kann die Signatur dreimal
@@ -27,27 +27,27 @@ der Filterung. Die Entscheidung bleibt beim Prüfenden.
 
 ## Ansichten und Speicherverbrauch
 
-- **Liste.** `more()` in [app.js](../src/app.js) erzeugt standardmäßig
-  40 weitere Karten. `visibleGroup()` in [projects.js](../src/projects.js)
+- **Liste.** `more()` in [app.js](../../src/app.js) erzeugt standardmäßig
+  40 weitere Karten. `visibleGroup()` in [projects.js](../../src/projects.js)
   kombiniert Art, Suchtext, Hinweise, Lesezeichen und Status. Die Übersicht
   berücksichtigt auch noch nicht gerenderte Gruppen. `commitComment()`
   aktualisiert gezielt die Kartenbeschriftung und filtert bei aktiver Suche
   erneut.
-- **Zweite OCR-Lesung.** `review()` in [ocr.js](../src/ocr.js) beobachtet
+- **Zweite OCR-Lesung.** `review()` in [ocr.js](../../src/ocr.js) beobachtet
   geeignete OCR-Fundstellen per `IntersectionObserver`. In der Nähe des
   sichtbaren Bereichs rendert `clip()` auf beiden Seiten ein einzelnes Wort
   oder eine Zeile neu. Ein eigener Worker liest diese Ausschnitte nacheinander
   (Segmentierungsmodus 8 bzw. 7). Gleiche Bilddaten oder übereinstimmende
   nicht leere Lesungen können einen OCR-Fehlalarm nahelegen. Der Hinweis
   `g.proof` ändert weder Token noch Bewertung.
-- **Detailfenster.** `openSource()` in [viewer.js](../src/viewer.js) öffnet
+- **Detailfenster.** `openSource()` in [viewer.js](../../src/viewer.js) öffnet
   zwei Ausschnitte am jeweiligen Anker. `renderPanel()` bricht alte
   Renderaufträge ab und prüft nach asynchronen Schritten die Ansichtskennung
   `previewId` sowie die Sequenznummer des Panels. `paintPanel()` zeichnet
   Markierungen auf eine Kopie des gerenderten Originals. `preloadNext()` in
-  [gestures.js](../src/gestures.js) lädt nach 350 ms bei Bedarf die
+  [gestures.js](../../src/gestures.js) lädt nach 350 ms bei Bedarf die
   PDF.js-Zeichenanweisungen für die nächste offene Stelle vor.
-- **Fortlaufende Originale.** `createBooks()` in [results.js](../src/results.js)
+- **Fortlaufende Originale.** `createBooks()` in [results.js](../../src/results.js)
   legt für jedes Seitenpaar gleich hohe Plätze an, auch bei einer fehlenden
   Gegenseite. Ein `IntersectionObserver` fordert nur nahe Seitenbilder an.
   `dropPage()` bricht ausstehende Renderaufträge ab und gibt den Canvas frei.
@@ -70,7 +70,7 @@ bei getrenntem Scrollen die jeweilige Leseposition erhalten.
 
 ## Dateiformat
 
-[projects.js](../src/projects.js) berechnet in `fingerprint()` für die
+[projects.js](../../src/projects.js) berechnet in `fingerprint()` für die
 Originalbytes jedes Dokuments einen SHA-256-Wert. Bei fehlendem oder
 fehlschlagendem `crypto.subtle.digest()` liefert das eingebettete
 `js-sha256` dieselbe hexadezimale Kennung. Eine Umbenennung ändert sie
@@ -119,7 +119,7 @@ Randwerte, Seitenzahlen, Kategorien und Kommentare. Nach `analyze()` stellt
 für ignorierte Stellen, Bewertungen oder Notizen im neuen Ergebnis, erscheint
 eine Warnung.
 
-Bei der **Übernahme** in [workspace.js](../src/workspace.js) muss nur A
+Bei der **Übernahme** in [workspace.js](../../src/workspace.js) muss nur A
 unverändert sein. Ein älterer Prüfstand ohne `matches` lässt sich mit dem
 ursprünglichen Paar laden und neu speichern. Als Ziel kommen nur offene
 Stellen ohne eingetragene Bewertung, Notiz oder Lesezeichen infrage. Die
@@ -147,13 +147,15 @@ bleibt der Prüfstand als Datei nutzbar.
 
 ## Berichte
 
-Die Auswahl für den Export ist unabhängig von den gerade sichtbaren Karten.
+Die [Berichte](../bedienung/vergleichen.md#berichte-erstellen) verwenden
+die Änderungsgruppen direkt. So erfasst der Export auch Stellen, für die
+noch keine Karte im DOM existiert.
 
 | Ausgabe | Umfang und Erzeugung |
 | --- | --- |
-| `Textvergleich.txt` | [app.js](../src/app.js) exportiert alle nicht ignorierten Änderungen mit Status, Kommentar und ggf. bereits vorliegender Zweitlesung. |
-| `Prüfbericht.html` | [projects.js](../src/projects.js) erstellt aus DOM-Elementen einen eigenständigen Textbericht mit Dateikennungen, Status und markiertem Wortlaut. |
-| Druckansicht | [print.js](../src/print.js) ergänzt Prüfhinweise und gerenderte Originalausschnitte für verfügbare Positionen. `window.print()` übergibt die Ausgabe an den Druckdialog des Browsers. |
+| `Textvergleich.txt` | [app.js](../../src/app.js) exportiert alle nicht ignorierten Änderungen mit Status, Kommentar und ggf. bereits vorliegender Zweitlesung. |
+| `Prüfbericht.html` | [projects.js](../../src/projects.js) erstellt aus DOM-Elementen einen eigenständigen Textbericht mit Dateikennungen, Status und markiertem Wortlaut. |
+| Druckansicht | [print.js](../../src/print.js) ergänzt Prüfhinweise und gerenderte Originalausschnitte für verfügbare Positionen. `window.print()` übergibt die Ausgabe an den Druckdialog des Browsers. |
 
 HTML- und Druckbericht verwenden `reportGroups()`. Standardmäßig sind auch
 ignorierte Stellen enthalten. Die Option „nur Relevant“ beschränkt beide

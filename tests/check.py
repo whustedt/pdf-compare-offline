@@ -10,6 +10,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 APP = ROOT / f"dist/pdf-compare-offline-{VERSION}.html"
+# Publish the guide illustrations with the other synthetic review screenshots.
+GUIDE = APP.parent / "review" / "bedienung"
 
 
 def fixtures(directory):
@@ -31,7 +33,6 @@ def fixtures(directory):
 
 
 def run(browser, url, files, parallel, method="ocr"):
-    directory = files[0].parent
     tab = browser.new_page(viewport={"width": 1366, "height": 800})
     tab.set_default_timeout(120_000)
     errors = []
@@ -145,7 +146,7 @@ def run(browser, url, files, parallel, method="ocr"):
         assert "Ignoriert" not in tab.inner_text("#categories")
         tab.wait_for_selector("#bookA canvas")
         tab.wait_for_selector("#bookB canvas")
-        tab.screenshot(path=str(directory / "ergebnis.png"))
+        tab.screenshot(path=GUIDE / "ergebnis.png")
         tab.click('#categories button[value="Relevant"]')
         assert tab.locator("#hitList button").count() == 3
         assert tab.locator("#bookB .band").count() == 3
@@ -324,7 +325,7 @@ def check_review(browser, directory):
     tab.select_option("#kind", "Zahlen")
     assert tab.locator("article:visible").count() > 0
     tab.select_option("#kind", "")
-    tab.screenshot(path=str(directory / "vergleich.png"))
+    tab.screenshot(path=GUIDE / "vergleich.png")
     tab.locator(".side button").first.click()
     tab.locator("#panes canvas").first.wait_for()
     tab.locator("#source").focus()
@@ -339,7 +340,8 @@ def check_review(browser, directory):
     assert tab.input_value("#magnify") == "125"
     tab.select_option("#rating", "Relevant")
     tab.fill("#comment", "Betrag <prüfen>")
-    tab.screenshot(path=str(directory / "details.png"))
+    tab.wait_for_selector("#panes canvas:not([hidden]) >> nth=1")
+    tab.screenshot(path=GUIDE / "details.png")
     tab.keyboard.press("Escape")
     with tab.expect_download() as save:
         tab.click("#saveMenu")

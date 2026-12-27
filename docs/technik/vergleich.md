@@ -1,6 +1,6 @@
 # Vom PDF zur Fundstelle
 
-[Technische Dokumentation](technik.md) · [Prüfstände und Ansichten](pruefstaende.md)
+[Dokumentation](../README.md) · [Architektur](architektur.md) · [Textquellen](#textquellen-und-ocr) · [Wortvergleich](#wortvergleich-im-worker) · [Bildvergleich](#seitenzuordnung-und-pixelvergleich)
 
 Ein neuer Absatz in B kann den Folgetext von Seite 2 auf Seite 3 verschieben.
 Für den **Inhaltsvergleich** bleibt dieser Text gleich, solange seine Tokenfolge
@@ -10,7 +10,7 @@ unterschiedliche Fragen.
 
 ## Ablauf und Zustand
 
-In [app.js](../src/app.js) führen Dateiauswahl und Drag-and-drop zu `load()`.
+In [app.js](../../src/app.js) führen Dateiauswahl und Drag-and-drop zu `load()`.
 Eine Promise-Kette serialisiert die Aufrufe von `openFiles()`. Für jede Datei
 liest die Anwendung die Bytes, berechnet die [Dateikennung](pruefstaende.md#dateiformat)
 und wartet auf `openLocalPdf(...).promise`. Erst nach erfolgreichem Öffnen
@@ -71,7 +71,7 @@ Die Zeilen von Seite `n` liegen am Array-Index `n - 1`.
 
 ## Textquellen und OCR
 
-[compare.js](../src/compare.js) liest in `extract()` die Elemente aus
+[compare.js](../../src/compare.js) liest in `extract()` die Elemente aus
 `getTextContent()` in der Reihenfolge von PDF.js. Die Umrechnung in den
 Viewport liefert die Position auf der sichtbaren Seite. Ein Zeilenende oder
 ein vertikaler Abstand von mehr als 55 % der aktuellen Elementhöhe trennt
@@ -80,14 +80,14 @@ normalisiert Text mit Unicode NFKC und entfernt weiche Trennstriche und
 Leerzeichen ohne Breite. Die Lesereihenfolge bei Spalten hängt damit von
 den gelieferten Elementen ab.
 
-[pipeline.js](../src/pipeline.js) legt in `readPages()` die Quelle für jede
+[pipeline.js](../../src/pipeline.js) legt in `readPages()` die Quelle für jede
 Seite fest.
 
 - **OCR** ist voreingestellt. Alle Seiten werden aus dem Bild gelesen.
   `analyze()` gibt die PDF-Textcaches frei.
 - **PDF-Text** nutzt die extrahierten Zeilen. Explizit erzwungene OCR-Seiten
   haben Vorrang. Die übrigen Einträge im OCR-Cache werden verworfen.
-- **Automatisch** prüft jede Seite mit `suspicious()` aus [ocr.js](../src/ocr.js).
+- **Automatisch** prüft jede Seite mit `suspicious()` aus [ocr.js](../../src/ocr.js).
   Leerer Text, Ersatzzeichen, bestimmte ungewöhnliche Zeichenfolgen oder
   viele Buchstaben außerhalb des erwarteten deutschen Zeichensatzes lösen
   OCR aus. Auch korrekt extrahierter fremdsprachiger Text kann so auffallen.
@@ -164,7 +164,9 @@ Gültigkeitsbereich des Hauptskripts ist dort unerreichbar.
 
 ### Beispiel mit Tokenindizes
 
-Aus „Zahlbar in 12 Tagen.“ und „Zahlbar in 15 Tagen.“ entstehen folgende Folgen.
+Für den Satz aus dem [Vertragsbeispiel](entwicklung.md#das-vertragsbeispiel-nachstellen)
+zählen wir hier ab dem ersten Wort des Satzes. Im Dokument zählt der Worker
+ab dem ersten Token der gesamten Datei.
 
 | Index | 0 | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -186,7 +188,7 @@ Typ, Seiten, Text mit markierten Abschnitten und Anker für die
 
 ## Seitenzuordnung und Pixelvergleich
 
-`pairPages()` in [pipeline.js](../src/pipeline.js) setzt den Text jeder Seite
+`pairPages()` in [pipeline.js](../../src/pipeline.js) setzt den Text jeder Seite
 außerhalb der automatisch bestimmten Randzonen zusammen und vereinheitlicht
 Leerraum. Identische Seitentexte ab zwölf Zeichen dienen als Anker, wenn sie
 in jedem Dokument genau einmal vorkommen und in der richtigen Reihenfolge
@@ -195,7 +197,7 @@ unveränderten Seiten nur in B ein neues Blatt, entstehen zum Beispiel
 `[[1, 1], [null, 2], [2, 3]]`. Ohne Zuordnung werden Seiten direkt nach
 Nummer gepaart. Die manuellen Textränder spielen hier keine Rolle.
 
-[visual.js](../src/visual.js) rendert in `compare()` beide Seiten auf eine
+[visual.js](../../src/visual.js) rendert in `compare()` beide Seiten auf eine
 gleich große weiße Fläche. Eine fehlende Seite bleibt weiß. Abweichende
 Größen und fehlende Seiten werden gesondert gemeldet. `diff()` zählt Pixel,
 deren größte absolute RGB-Kanaldifferenz die Toleranz überschreitet.

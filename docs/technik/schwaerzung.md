@@ -1,6 +1,6 @@
 # Schwärzung und PDF-Erzeugung
 
-[Technische Dokumentation](technik.md) · [Prüfstände und Berichte](pruefstaende.md) · [Build und Tests](entwicklung.md)
+[Dokumentation](../README.md) · [Bedienung](../bedienung/schwaerzen.md) · [Suchverfahren](#wie-die-suche-vorschläge-erzeugt) · [PDF-Export](#export-einer-neuen-pdf)
 
 Beim Bearbeiten liegen Markierungen als Rechtecke über einer Vorschau.
 Erst beim Export überschreibt die Anwendung die betroffenen Bildpunkte und
@@ -10,7 +10,7 @@ gewählten Rechtecke alles Vertrauliche ab? Welche Daten übernimmt der Export?
 
 ## Vom Dokument zur Markierung
 
-`setupRedaction()` in [redact.js](../src/redact.js) öffnet eine einzelne PDF
+`setupRedaction()` in [redact.js](../../src/redact.js) öffnet eine einzelne PDF
 über `openLocalPdf()`. Es liest alle Seiten nacheinander, merkt sich ihre
 Größen und erfasst vorhandene PDF-Annotationen vom Typ `Redact` anhand
 ihrer umschließenden Rechtecke. Diese kommen als Markierungen in den
@@ -57,7 +57,7 @@ Begriffe im Klartext.
 
 ### Regeln für personenbezogene Angaben
 
-[redact_patterns.js](../src/redact_patterns.js) bildet in `patternMatches()`
+[redact_patterns.js](../../src/redact_patterns.js) bildet in `patternMatches()`
 Zeilen aus den Wortpositionen und ordnet jedem Wort ein Zeichenintervall
 zu. Reguläre Ausdrücke suchen unter anderem Namen, Anschriften, Telefonnummern,
 E-Mail-Adressen, IBAN und Datumsangaben. Beim Ausblenden ungeeigneter Textteile ersetzt
@@ -77,7 +77,7 @@ Intervalle für die Rückübersetzung in Wortrechtecke gültig.
 
 ### Wiederkehrende Bildbereiche
 
-[redact_images.js](../src/redact_images.js) sucht mit `findRedactionAreas()`
+[redact_images.js](../../src/redact_images.js) sucht mit `findRedactionAreas()`
 beispielsweise ein Logo an verschiedenen Positionen, auch auf der
 Ausgangsseite. Die Suche rendert pro Seite ein eigenes Bild mit einem
 Budget von rund 640.000 Pixeln ohne die Markierungen der Vorschau.
@@ -109,7 +109,7 @@ unentdeckt bleiben.
 
 ## Markierungen bearbeiten und Änderungen zurücknehmen
 
-[redact_view.js](../src/redact_view.js) hält die Seitenplätze beim Scrollen
+[redact_view.js](../../src/redact_view.js) hält die Seitenplätze beim Scrollen
 stabil. Ein `IntersectionObserver` verwaltet die nahe gelegenen Seiten.
 Die Ansicht rendert davon jeweils eine, bevorzugt in der Nähe der aktuellen
 Seite, mit einem Budget von rund 2,2 Millionen Pixeln. Entfernte Seiten
@@ -129,7 +129,7 @@ Download über `clearDownload()`.
 
 Nach Bestätigung gruppiert der Handler von `redSave` die Markierungen nach
 Seite. Für die standardmäßig aktivierte durchsuchbare Kopie startet er
-einen **neuen OCR-Worker**. [redact_pdf.js](../src/redact_pdf.js) verarbeitet
+einen **neuen OCR-Worker**. [redact_pdf.js](../../src/redact_pdf.js) verarbeitet
 in `redactedPdf()` jeweils eine Seite.
 
 ```mermaid
@@ -177,7 +177,7 @@ Textschichten, Anhänge oder Metadaten. Auch Vektorgrafiken gehen in das
 Seitenbild ein. **Sichtbare, unzureichend abgedeckte Inhalte bleiben
 lesbar** und können erneut als Text erkannt werden. Die Kontrolle muss
 deshalb das Bild und bei aktivierter OCR auch den extrahierten Text umfassen.
-[tests/redaction_pixels.mjs](../tests/redaction_pixels.mjs) prüft beide
+[tests/redaction_pixels.mjs](../../tests/redaction_pixels.mjs) prüft beide
 Pixelpfade einschließlich der Seitengrenzen.
-[tests/redaction.py](../tests/redaction.py) untersucht zusätzlich die
+[tests/redaction.py](../../tests/redaction.py) untersucht zusätzlich die
 Objekte und dekomprimierten Bilddaten der tatsächlich heruntergeladenen PDF.
