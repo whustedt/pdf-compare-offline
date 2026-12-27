@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Compare Offline · Architektur und Datenflüsse</title>
+<style>
+  /* In sich geschlossen. Im Druck entspricht jeder Abschnitt einer Seite. */
+  @page { size: 1280px 720px; margin: 0 }
+  :root {
+    --ink: #112e48;
+    --text: #29475d;
+    --line: #b7cbd6;
+    --amber: #a44c08;
+    --teal: #006963;
+    --gold: #e48a2c;
+    --navy: #143859;
+    --paper: #fbfcfa;
+    --sky: #e8f1f6;
+  }
+  * { box-sizing: border-box }
+  html { font: 19px/1.36 Arial, "Liberation Sans", sans-serif; color: var(--text) }
+  body { margin: 0; background: #d3dee4 }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em }
+  a:hover, a:focus-visible { color: var(--amber) }
+  header, footer, nav, .tag, code, .number, .mono {
+    font-family: "Liberation Mono", "Courier New", monospace;
+  }
+  section {
+    position: relative; isolation: isolate; overflow: hidden;
+    width: 1280px; height: 720px; margin: 24px auto; padding: 32px 58px 25px;
+    background: var(--paper); display: flex; flex-direction: column;
+  }
+  section::before {
+    content: ""; z-index: -1; position: absolute; inset: 0;
+    background: linear-gradient(110deg, #fbfcfa 52%, transparent 93%),
+      linear-gradient(#dbe7eb 1px, transparent 1px),
+      linear-gradient(90deg, #dbe7eb 1px, transparent 1px), #f0f6f7;
+    background-size: auto, 28px 28px, 28px 28px, auto;
+  }
+  header, footer { display: flex; align-items: center; gap: 18px; font-size: 15px }
+  header { letter-spacing: 1.35px; text-transform: uppercase; font-weight: bold; color: var(--ink) }
+  header a { display: flex; align-items: center; gap: 12px; text-decoration: none }
+  header b { flex: 1; height: 1px; background: var(--line) }
+  header span, .tag { color: var(--amber) }
+  .mark { width: 32px; height: 28px }
+  h1, h2, h3, p { margin: 0 }
+  h1, h2, h3, strong, code { color: var(--ink) }
+  h1, h2 { line-height: 1.07; letter-spacing: -1.6px }
+  h1 { font-size: 69px; letter-spacing: -3.2px }
+  h2 { font-size: 46px; margin: 26px 0 9px }
+  h3 { font-size: 24px; line-height: 1.2; margin-bottom: 6px; letter-spacing: -.5px }
+  .lead { font-size: 23px; color: var(--amber); line-height: 1.32 }
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; margin: 17px 0 13px }
+  .pair { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 44px }
+  .notes { display: grid; gap: 19px }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px }
+  .cols > div { border-top: 1px solid var(--line); padding-top: 14px }
+  .number { color: var(--amber); font-size: 18px; padding-right: 5px; font-weight: bold }
+  .callout { padding: 12px 18px; background: #fdf1dd; border-left: 4px solid var(--gold); color: var(--ink) }
+  code { font-size: .91em; overflow-wrap: anywhere }
+  footer { padding-top: 13px; border-top: 1px solid var(--line); gap: 24px; font-size: 16px; color: #3a566b }
+  footer > span { flex: 1 }
+  footer a { margin-right: 14px }
+  footer .next { margin: 0; font-weight: bold; text-decoration: none; color: var(--ink) }
+  .tag { font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; font-size: 15px }
+  .cover { display: grid; grid-template-columns: 41% 59%; align-items: center; flex: 1 }
+  .cover h1 span { color: var(--amber) }
+  .cover .tag { display: block; margin-bottom: 18px }
+  .intro { font-size: 25px; margin-top: 25px; line-height: 1.35 }
+  .cover p + p { max-width: 425px; margin-top: 18px }
+  nav { display: flex; padding: 19px 0 5px; border-top: 1px solid var(--line); justify-content: space-between; font-size: 17px }
+  nav a { color: var(--ink); text-decoration: none; font-weight: bold }
+  .diagram { width: 100%; height: auto; display: block; overflow: visible }
+  .diagram text { fill: var(--ink); font-size: 20px }
+  .diagram .sm { font-size: 17px }
+  .diagram .lg { font-size: 25px; font-weight: bold }
+  .diagram .mono { font-size: 17px; font-weight: bold }
+  .diagram .bold { font-weight: bold }
+  .diagram .dim { fill: #436176 }
+  .diagram .amber { fill: var(--amber) }
+  .diagram .teal { fill: var(--teal) }
+  .diagram .white { fill: white }
+  .ink { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linejoin: round }
+  .guide { stroke: #91aaba; stroke-width: 1.4; stroke-dasharray: 5 5; fill: none }
+  .flow { stroke: #2a5979; marker-end: url(#arrow); stroke-width: 2.4; fill: none }
+  .accent { stroke: #c16a16; marker-end: url(#tip); stroke-width: 2.6; fill: none }
+  .sheet { fill: white; stroke: #436884; stroke-width: 1.7 }
+  .band { fill: #ffebcf; stroke: #dd903a; stroke-width: 1.4 }
+  .active { fill: #d7f0e9; stroke: #247e79; stroke-width: 1.4 }
+  .tab { fill: var(--navy) }
+  .pale { fill: var(--sky) }
+  .timeline { display: grid; grid-template-columns: 90px 1fr; gap: 0 18px; align-items: stretch }
+  .timeline dt, .timeline dd { margin: 0; padding: 13px 0 }
+  .timeline dt { font: bold 24px "Liberation Mono", monospace; color: var(--amber) }
+  .timeline dd { position: relative; border-left: 2px solid #93aebb; padding-left: 32px }
+  .timeline dd::before { content: ""; width: 12px; height: 12px; background: var(--ink); position: absolute; left: -7px; top: 21px; border-radius: 50% }
+  .timeline dd:last-child::before { background: var(--gold) }
+  .timeline a { font-weight: bold; color: var(--ink) }
+  @media screen {
+    section { height: auto; min-height: 720px }
+  }
+  @media screen and (max-width: 1279px) {
+    section { width: 100%; padding: 30px 4%; margin: 0 auto 15px }
+    .cover h1 { font-size: clamp(52px, 5.4vw, 69px) }
+    .body { padding: 10px 0 }
+    .cover { padding: 36px 0 }
+    header, footer, nav { flex-wrap: wrap; gap: 14px }
+  }
+  @media screen and (max-width: 960px) {
+    section { min-height: auto }
+    .pair, .cols, .cover { grid-template-columns: 1fr; gap: 24px }
+    .diagram { max-width: 700px; margin-inline: auto }
+    .cover p + p { max-width: none }
+    .wide { overflow-x: auto; padding: 4px 0 12px }
+    .wide .diagram { min-width: 920px }
+    .wide::before {
+      content: "Grafik seitlich verschieben →"; position: sticky; left: 0;
+      display: block; margin-bottom: 12px; font-size: 15px; color: var(--teal);
+    }
+    .pair .wide .diagram { min-width: 570px }
+    #token .diagram { min-width: 0 }
+    #token .wide::before { display: none }
+    .timeline { grid-template-columns: 58px 1fr; gap: 0 10px }
+    .timeline dd { padding-left: 20px }
+    .timeline dt { font-size: 18px }
+    .cover h1 { font-size: clamp(36px, 13vw, 52px); letter-spacing: -.045em; max-width: 7em }
+    h2 { font-size: clamp(29px, 8.5vw, 36px) }
+    .lead, .intro { font-size: 21px }
+    header, footer { font-size: 14px }
+    footer > span { flex-basis: 100% }
+    footer a { overflow-wrap: anywhere; display: inline-block; margin-bottom: 4px }
+    .body { margin-top: 24px }
+  }
+  @media screen and (min-width: 620px) {
+    .pair .wide::before { display: none }
+  }
+  @media screen and (max-width: 619px) {
+    header { gap: 8px; justify-content: space-between }
+    header b { flex-basis: 100%; height: 1px }
+    #token .diagram .mono, #token .diagram .dim { font-size: 21px }
+  }
+  @media print {
+    body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+    section { margin: 0; break-after: page }
+    section:last-child { break-after: auto }
+    a { text-decoration: none }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4 0 8Z" fill="#2a5979"/>
+    </marker>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4 0 8Z" fill="#c16a16"/>
+    </marker>
+    <g id="doc">
+      <path class="sheet" d="M0 0H120L144 24V185H0Z"/>
+      <path fill="#d4e4ec" stroke="#436884" stroke-width="1.5" d="M120 0V24H144"/>
+      <path d="M17 50H126M17 62H118M17 74H124M17 86H92M17 137H126M17 149H111M17 161H73" stroke-width="3" stroke="#a3b8c5"/>
+    </g>
+    <g id="mini">
+      <path d="M0 0H47L64 17V83H0Z" class="sheet"/>
+      <path d="M47 0V17H64" class="ink"/>
+      <path d="M11 26H51M11 35H44M11 44H52M11 53H47M11 62H29" stroke="#7894a7" stroke-width="2.5"/>
+    </g>
+    <g id="logo">
+      <path d="M0 16L26 0 52 16 26 32Z" fill="#133650"/>
+      <path d="M0 24L26 40 52 24V32L26 48 0 32Z" fill="#d8832b"/>
+    </g>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="none" stroke="#91aaba" stroke-width="1"/>
+    </pattern>
+  </defs>
+</svg>
+<main>
+
+<section id="start" aria-labelledby="titel1">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Technische Dokumentation · 2.1.0</span> 01 / 15
+  </header>
+  <div class="cover">
+    <div>
+      <span class="tag">Architektur und Datenflüsse</span>
+      <h1 id="titel1">Zwei PDFs.&nbsp;<br>Eine neue&nbsp;<br><span>Zahlungsfrist.</span></h1>
+      <p class="intro">Im alten Vertrag stehen 12 Tage, im neuen 15. Wie findet der Browser die Änderung, wenn der Satz auch noch die Seite wechselt?</p>
+      <p>Wir folgen dieser einen Zahl vom Öffnen der Dateien bis zum Prüfbericht. Alle Berechnungen laufen auf dem eigenen Gerät.</p>
+    </div>
+    <svg class="diagram" viewBox="0 0 680 562" role="img" aria-label="PDF A mit zwölf Tagen und PDF B mit fünfzehn Tagen im lokalen Browserfenster.">
+      <path d="M66 268V73L203 13H480L608 73V270M14 425H665M342 6V521" class="guide"/>
+      <path d="M31 221H640M51 235H622" class="guide"/>
+      <path d="M232 492L364 551 640 436 511 376Z" fill="#dbe6eb"/>
+      <g transform="matrix(1 -0.31 0 1 103 85) scale(1.19)">
+        <path d="M-6 6H114L138 30V191H-6Z" class="pale"/>
+        <use href="#doc"/>
+        <text x="16" y="31" text-anchor="start" class="mono">A  /  PDF</text>
+        <rect x="14" y="101" width="116" height="24" rx="3" class="band"/>
+        <text x="72" y="119" text-anchor="middle" class="sm bold">12 Tage</text>
+      </g>
+      <g transform="matrix(1 0.31 0 1 400 24) scale(1.19)">
+        <path d="M-6 6H114L138 30V191H-6Z" class="pale"/>
+        <use href="#doc"/>
+        <text x="16" y="31" text-anchor="start" class="mono">B  /  PDF</text>
+        <rect x="14" y="101" width="116" height="24" rx="3" class="active"/>
+        <text x="72" y="119" text-anchor="middle" class="sm bold">15 Tage</text>
+      </g>
+      <path d="M194 288V310H240V324" class="accent"/>
+      <path d="M480 288V310H434V324" class="accent"/>
+      <g transform="translate(95 326)">
+        <rect x="7" y="12" width="495" height="185" fill="#c1d5df" rx="9"/>
+        <rect x="0" y="0" width="495" height="185" class="sheet" rx="9"/>
+        <path d="M0 37V9Q0 0 9 0H486Q495 0 495 9V37Z" class="tab"/>
+        <circle cx="18" cy="18" r="4" fill="white"/><circle cx="32" cy="18" r="4" fill="#8eabbc"/><circle cx="46" cy="18" r="4" fill="#8eabbc"/>
+        <path d="M247 52V166" class="guide"/>
+        <text x="77" y="25" class="mono white">PDF Compare Offline</text>
+        <text x="24" y="73" class="mono dim">A · SEITE 2</text>
+        <text x="271" y="73" class="mono dim">B · SEITE 3</text>
+        <rect x="21" y="89" width="206" height="45" class="band"/>
+        <rect x="268" y="89" width="206" height="45" class="active"/>
+        <text x="124" y="119" class="lg amber" text-anchor="middle">12 Tage</text>
+        <text x="371" y="119" class="lg teal" text-anchor="middle">15 Tage</text>
+        <path d="M22 153H189M269 153H433" stroke="#bccfd9" stroke-width="4"/>
+      </g>
+      <path d="M96 314H82V329M589 314H603V329M96 525H82V510M589 525H603V510" class="ink"/>
+    </svg>
+  </div>
+  <nav aria-label="Kapitel">
+    <a href="#aufbau"><span class="number">02</span> Browser</a>
+    <a href="#text"><span class="number">03</span> Einlesen</a>
+    <a href="#umbruch"><span class="number">05</span> Vergleich</a>
+    <a href="#pruefen"><span class="number">08</span> Prüfung</a>
+    <a href="#auswahl"><span class="number">10</span> Schwärzung</a>
+    <a href="#build"><span class="number">12</span> Build &amp; CI</a>
+    <a href="#historie"><span class="number">15</span> Historie</a>
+  </nav>
+</section>
+
+<section id="aufbau" aria-labelledby="titel2">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Architektur</span> 02 / 15
+  </header>
+  <h2 id="titel2">Was steckt in der HTML-Datei?</h2>
+  <p class="lead">Die oberen drei Schichten stecken in der Datei. Der Browser stellt die Laufzeitumgebung bereit.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 678 448" role="img" aria-label="Die Anwendung bündelt Oberfläche, Logik und Bibliotheken. Der Browser stellt die Laufzeit bereit.">
+          <path d="M21 87V356M205 7V434M389 87V356" class="guide"/>
+          <g transform="translate(21 348)">
+            <path d="M0 0L184 77 368 0V10L184 87 0 10Z" fill="#8babbf" stroke="#254b66"/>
+            <path d="M0 0L184 -77 368 0 184 77Z" fill="#c5dbe8" stroke="#254b66" stroke-width="1.7"/>
+            <path d="M184 77V87M368 0H391" class="ink"/>
+            <circle cx="396" cy="0" r="4" fill="#143859"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 146 378)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 187 361)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 228 344)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <text x="434" y="342" text-anchor="start" class="bold">Browser</text>
+          <text x="434" y="368" text-anchor="start" class="sm dim">Canvas, Worker, WebAssembly</text>
+          <g transform="translate(21 261)">
+            <path d="M0 0L184 77 368 0V10L184 87 0 10Z" fill="#8babbf" stroke="#254b66"/>
+            <path d="M0 0L184 -77 368 0 184 77Z" fill="#c5e1e2" stroke="#254b66" stroke-width="1.7"/>
+            <path d="M184 77V87M368 0H391" class="ink"/>
+            <circle cx="396" cy="0" r="4" fill="#143859"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 146 291)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 187 274)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 228 257)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <text x="434" y="255" text-anchor="start" class="bold">Bibliotheken</text>
+          <text x="434" y="281" text-anchor="start" class="sm dim">PDF.js, Tesseract.js, jsdiff</text>
+          <g transform="translate(21 174)">
+            <path d="M0 0L184 77 368 0V10L184 87 0 10Z" fill="#8babbf" stroke="#254b66"/>
+            <path d="M0 0L184 -77 368 0 184 77Z" fill="#ffdfb1" stroke="#254b66" stroke-width="1.7"/>
+            <path d="M184 77V87M368 0H391" class="ink"/>
+            <circle cx="396" cy="0" r="4" fill="#143859"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 146 204)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 187 187)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <g transform="matrix(1 -.42 1 .42 228 170)">
+            <rect x="0" y="0" width="28" height="30" rx="3" class="sheet"/>
+            <path d="M5 10H23M5 17H17" class="ink"/>
+          </g>
+          <text x="434" y="168" text-anchor="start" class="bold">Anwendungslogik</text>
+          <text x="434" y="194" text-anchor="start" class="sm dim">17 Quelldateien, ein Modul</text>
+          <g transform="translate(21 87)">
+            <path d="M0 0L184 77 368 0V10L184 87 0 10Z" fill="#8babbf" stroke="#254b66"/>
+            <path d="M0 0L184 -77 368 0 184 77Z" fill="#fff" stroke="#254b66" stroke-width="1.7"/>
+            <path d="M184 77V87M368 0H391" class="ink"/>
+            <circle cx="396" cy="0" r="4" fill="#143859"/>
+          </g>
+          <g transform="matrix(.83 -.35 .83 .35 108 90)">
+            <rect x="0" y="0" width="124" height="96" rx="3" class="sheet"/>
+            <rect x="0" y="0" width="124" height="17" rx="3" class="tab"/>
+            <rect x="10" y="25" width="48" height="57" rx="3" class="band"/>
+            <rect x="66" y="25" width="48" height="57" rx="3" class="active"/>
+            <path d="M17 37H50M17 46H46M17 55H52M17 64H36M72 37H104M72 46H100M72 55H105M72 64H88" class="ink"/>
+          </g>
+          <text x="434" y="81" text-anchor="start" class="bold">Oberfläche</text>
+          <text x="434" y="107" text-anchor="start" class="sm dim">HTML, CSS und Dialoge</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Ein gemeinsamer Einstieg</h3>
+          <p><code>openLocalPdf()</code> reicht die gelesenen Bytes an PDF.js weiter. Vergleich und Schwärzung nutzen denselben Lader, verwalten ihre Dokumente aber getrennt.</p>
+        </div>
+        <div>
+          <h3>Woher kommen die Ressourcen?</h3>
+          <p>Lokale Blob-URLs machen eingebetteten Code für PDF.js und Worker ladbar. <code>DataFactory</code> liefert Schriften. Die OCR läuft als WebAssembly im Browser.</p>
+        </div>
+        <p class="callout"><strong>Offline ab dem Öffnen.</strong> Die Seite sperrt HTTP-Verbindungen. Gespeicherte Prüfdaten können vertraulichen Text enthalten.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/index.html">index.html</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/app.js">app.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/ocr.js">ocr.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact.js">redact.js</a>
+    </span>
+    <a class="next" href="#text">Textquellen →</a>
+  </footer>
+</section>
+
+<section id="text" aria-labelledby="titel3">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Einlesen</span> 03 / 15
+  </header>
+  <h2 id="titel3">Braucht jede Seite eine Texterkennung?</h2>
+  <p class="lead">Ein Vertrag kann kopierbaren Text, einen eingescannten Anhang und eine fehlerhafte Textschicht enthalten.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 680 415" role="img" aria-label="Automatisch verwendet auf Seite 1 den PDF-Text und liest Seiten 2 und 3 per OCR. Das Ergebnis sind drei Zeilenlisten.">
+          <use href="#mini" transform="translate(12 30) scale(0.99)"/>
+          <text x="97" y="58" text-anchor="start" class="bold">Seite 1</text>
+          <text x="97" y="88" text-anchor="start" class="sm dim">Lesbarer Text</text>
+          <path d="M270 72H338" class="flow"/>
+          <rect x="350" y="46" width="128" height="53" rx="3" class="sheet"/>
+          <text x="414" y="79" text-anchor="middle" class="bold">PDF-Text</text>
+          <path d="M478 72H529V190H563" class="flow"/>
+          <use href="#mini" transform="translate(12 148) scale(0.99)"/>
+          <text x="97" y="176" text-anchor="start" class="bold">Seite 2</text>
+          <text x="97" y="206" text-anchor="start" class="sm dim">Scan ohne Text</text>
+          <path d="M270 190H338" class="accent"/>
+          <rect x="350" y="164" width="128" height="53" rx="3" class="band"/>
+          <text x="414" y="197" text-anchor="middle" class="bold amber">OCR</text>
+          <path d="M478 190H563" class="flow"/>
+          <use href="#mini" transform="translate(12 266) scale(0.99)"/>
+          <text x="97" y="294" text-anchor="start" class="bold">Seite 3</text>
+          <text x="97" y="324" text-anchor="start" class="sm dim">Fehlerhafte Zeichen</text>
+          <path d="M270 308H338" class="accent"/>
+          <rect x="350" y="282" width="128" height="53" rx="3" class="band"/>
+          <text x="414" y="315" text-anchor="middle" class="bold amber">OCR</text>
+          <path d="M478 308H529V190H563" class="flow"/>
+          <rect x="569" y="109" width="91" height="161" rx="6" class="tab"/>
+          <text x="614" y="153" text-anchor="middle" class="mono white">1</text>
+          <text x="614" y="196" text-anchor="middle" class="mono white">2</text>
+          <text x="614" y="239" text-anchor="middle" class="mono white">3</text>
+          <text x="10" y="396" text-anchor="start" class="mono dim">BEISPIEL IM MODUS „AUTOMATISCH“</text>
+          <text x="615" y="308" text-anchor="middle" class="sm bold">Zeilen je</text>
+          <text x="615" y="330" text-anchor="middle" class="sm bold">Seite</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Drei Wege zum selben Ergebnis</h3>
+          <p><strong>Bild lesen</strong> nutzt standardmäßig für jede Seite die optische Zeichenerkennung (OCR). <strong>PDF-Text</strong> liest die vorhandene Textschicht. Eine manuell zur OCR gewählte Seite hat Vorrang.</p>
+        </div>
+        <div>
+          <h3>Die Automatik entscheidet je Seite</h3>
+          <p><code>suspicious()</code> sucht unter anderem nach leerem Text und dem Unicode-Ersatzzeichen. Bei einem Verdacht liest Tesseract das Seitenbild. Auch fremdsprachiger Text kann auffallen.</p>
+        </div>
+        <div>
+          <h3>Was der Vergleich erhält</h3>
+          <p><code>readPages()</code> stellt die Zeilen in Seitenfolge zusammen. Jede Zeile kennt ihre Seite und, soweit verfügbar, die Position im Original.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/pipeline.js">pipeline.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/compare.js">compare.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/ocr.js">ocr.js</a>
+    </span>
+    <a class="next" href="#worker">Parallele OCR →</a>
+  </footer>
+</section>
+
+<section id="worker" aria-labelledby="titel4">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Einlesen</span> 04 / 15
+  </header>
+  <h2 id="titel4">Wann laufen zwei OCR-Worker parallel?</h2>
+  <p class="lead">Worker führen Aufgaben im Hintergrund aus. Bei der OCR übernimmt jeder Worker jeweils eine PDF.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 242" role="img" aria-label="Zwei parallele Aufträge arbeiten innerhalb ihrer PDF in Seitenfolge. Erst danach startet der Wortvergleich.">
+        <text x="10" y="26" text-anchor="start" class="mono dim">BEISPIEL MIT DREI SEITEN JE PDF</text>
+        <path d="M432 20H1140" class="flow"/>
+        <text x="10" y="74" text-anchor="start" class="bold">Hauptthread</text>
+        <path d="M180 66H1145" class="guide"/>
+        <rect x="180" y="46" width="175" height="40" rx="3" class="pale"/>
+        <text x="267.5" y="73" text-anchor="middle" class="bold">Start</text>
+        <rect x="364" y="46" width="540" height="40" rx="3" class="pale"/>
+        <text x="634.0" y="73" text-anchor="middle" class="bold">Fortschritt anzeigen</text>
+        <rect x="913" y="46" width="232" height="40" rx="3" class="pale"/>
+        <text x="1029.0" y="73" text-anchor="middle" class="bold">Ergebnis aufbereiten</text>
+        <text x="10" y="124" text-anchor="start" class="bold">OCR für A</text>
+        <path d="M180 116H1145" class="guide"/>
+        <rect x="180" y="96" width="140" height="40" rx="3" class="band"/>
+        <text x="250.0" y="123" text-anchor="middle" class="bold">A 1</text>
+        <rect x="329" y="96" width="140" height="40" rx="3" class="band"/>
+        <text x="399.0" y="123" text-anchor="middle" class="bold">A 2</text>
+        <rect x="478" y="96" width="140" height="40" rx="3" class="band"/>
+        <text x="548.0" y="123" text-anchor="middle" class="bold">A 3</text>
+        <text x="10" y="174" text-anchor="start" class="bold">OCR für B</text>
+        <path d="M180 166H1145" class="guide"/>
+        <rect x="180" y="146" width="163" height="40" rx="3" class="active"/>
+        <text x="261.5" y="173" text-anchor="middle" class="bold">B 1</text>
+        <rect x="352" y="146" width="163" height="40" rx="3" class="active"/>
+        <text x="433.5" y="173" text-anchor="middle" class="bold">B 2</text>
+        <rect x="524" y="146" width="163" height="40" rx="3" class="active"/>
+        <text x="605.5" y="173" text-anchor="middle" class="bold">B 3</text>
+        <text x="10" y="224" text-anchor="start" class="bold">Wortvergleich</text>
+        <path d="M180 216H1145" class="guide"/>
+        <rect x="735" y="196" width="169" height="40" rx="3" class="tab"/>
+        <text x="819.5" y="223" text-anchor="middle" class="bold white">Wortvergleich</text>
+        <path d="M618 116H711V216H729" class="flow"/>
+        <path d="M687 166H711" class="ink"/>
+        <path d="M904 216H1028V93" class="flow"/>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Voraussetzungen</h3>
+        <p>Die Option ist aktiv, in A und B stehen Seiten aus und der Browser meldet mindestens vier logische Prozessoren. Meldet er weniger als 4 GB Speicher, läuft die OCR seriell.</p>
+      </div>
+      <div>
+        <h3>Rechenaufwand begrenzen</h3>
+        <p>Je Seite gelten bis zu 216 dpi bei üblicher PDF-Einheit, etwa sechs Millionen Pixel und 5.000 Pixel pro Kante. Das Sprachmodell bleibt in beiden Betriebsarten gleich.</p>
+      </div>
+      <div>
+        <h3>Unterbrechungen auffangen</h3>
+        <p>Fällt ein paralleler Auftrag aus, versucht <code>scanBoth()</code> seine fehlenden Seiten einzeln erneut. Auch nach einem Stopp kann es fertige Seiten aus dem Speicher nutzen.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/ocr.js">ocr.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/pipeline.js">pipeline.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/check.py">check.py</a>
+    </span>
+    <a class="next" href="#umbruch">Seitenumbruch →</a>
+  </footer>
+</section>
+
+<section id="umbruch" aria-labelledby="titel5">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Vergleich</span> 05 / 15
+  </header>
+  <h2 id="titel5">Der Satz wechselt die Seite</h2>
+  <p class="lead">Ein zusätzlicher Absatz in B verschiebt die Zahlungsfrist von Seite 2 auf Seite 3.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 278" role="img" aria-label="Die neue Passage füllt Seite 2 in B. Der übrige Satz erscheint auf Seite 3. Auch über diese Grenze hinweg bleiben die Wörter vergleichbar.">
+        <rect x="12" y="16" width="317" height="215" rx="3" class="sheet"/>
+        <text x="32" y="48" text-anchor="start" class="mono dim">A   /   SEITE 2</text>
+        <path d="M32 63h277" class="guide"/>
+        <rect x="32" y="147" width="276" height="40" rx="3" class="band"/>
+        <text x="170" y="174" text-anchor="middle" class="bold amber">Zahlbar in 12 Tagen.</text>
+        <path d="M37 85h256" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M37 102h245" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M37 119h210" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M32 199h277" class="guide"/>
+        <rect x="413" y="16" width="317" height="215" rx="3" class="sheet"/>
+        <text x="433" y="48" text-anchor="start" class="mono dim">B   /   SEITE 2</text>
+        <path d="M433 63h277" class="guide"/>
+        <rect x="433" y="147" width="276" height="40" rx="3" class="pale"/>
+        <text x="571" y="174" text-anchor="middle" class="bold">Neuer Absatz</text>
+        <path d="M438 85h256" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M438 102h245" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M438 119h210" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M433 199h277" class="guide"/>
+        <rect x="814" y="16" width="317" height="215" rx="3" class="sheet"/>
+        <text x="834" y="48" text-anchor="start" class="mono dim">B   /   SEITE 3</text>
+        <path d="M834 63h277" class="guide"/>
+        <rect x="834" y="78" width="276" height="40" rx="3" class="active"/>
+        <text x="972" y="105" text-anchor="middle" class="bold teal">Zahlbar in 15 Tagen.</text>
+        <path d="M839 143h256" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M839 160h245" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M839 177h210" stroke="#a9bfcd" stroke-width="4"/>
+        <path d="M834 199h277" class="guide"/>
+        <path d="M329 100H407" class="flow"/>
+        <path d="M730 168H765V98H807" class="flow"/>
+        <path d="M170 187V259H972V123" class="accent"/>
+        <rect x="416" y="238" width="310" height="36" rx="3" class="tab"/>
+        <text x="571" y="262" text-anchor="middle" class="bold white">gleicher Satz, neue Frist</text>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3><span class="number">01</span> Ränder ausblenden</h3>
+        <p>Seitenzahlen und gemeinsame Kopfzeilen können entfallen. Manuelle Grenzen gelten je PDF. Ausgeblendete Zeilen bleiben prüfbar.</p>
+      </div>
+      <div>
+        <h3><span class="number">02</span> Lesefolge bilden</h3>
+        <p><code>tokenize()</code> reiht Wörter, Zahlen und Satzzeichen aneinander. Jedes dieser Elemente heißt Token und behält seinen Seitenbezug.</p>
+      </div>
+      <div>
+        <h3><span class="number">03</span> Änderungen lokalisieren</h3>
+        <p>Der eingefügte Absatz ist neu. Im anschließenden Satz ändert sich nur die Zahl. Die andere Seitennummer allein erzeugt keine Wortänderung.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/compare.js">compare.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/pipeline.js">pipeline.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/comparison.mjs">comparison.mjs</a>
+    </span>
+    <a class="next" href="#token">Wortvergleich →</a>
+  </footer>
+</section>
+
+<section id="token" aria-labelledby="titel6">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Vergleich</span> 06 / 15
+  </header>
+  <h2 id="titel6">Warum markiert der Browser nur die Zahl?</h2>
+  <p class="lead">Wir betrachten den Satz für sich. Der Worker erhält Text, Absatznummer und Zeilenanfang je Token.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 650 411" role="img" aria-label="Beide Folgen bestehen aus fünf Token. An Index 2 steht in A die 12, in B die 15. Die Indizes 2 und 3 begrenzen jeweils genau ein Token.">
+          <text x="145.5" y="57" text-anchor="middle" class="mono dim">0</text>
+          <rect x="68" y="76" width="155" height="61" rx="3" class="sheet"/>
+          <text x="145.5" y="115" text-anchor="middle" class="lg">Zahlbar</text>
+          <rect x="68" y="156" width="155" height="61" rx="3" class="sheet"/>
+          <text x="145.5" y="195" text-anchor="middle" class="lg">Zahlbar</text>
+          <text x="271.0" y="57" text-anchor="middle" class="mono dim">1</text>
+          <rect x="232" y="76" width="78" height="61" rx="3" class="sheet"/>
+          <text x="271.0" y="115" text-anchor="middle" class="lg">in</text>
+          <rect x="232" y="156" width="78" height="61" rx="3" class="sheet"/>
+          <text x="271.0" y="195" text-anchor="middle" class="lg">in</text>
+          <text x="360.5" y="57" text-anchor="middle" class="mono dim">2</text>
+          <rect x="319" y="76" width="83" height="61" rx="3" class="band"/>
+          <text x="360.5" y="115" text-anchor="middle" class="lg amber">12</text>
+          <rect x="319" y="156" width="83" height="61" rx="3" class="active"/>
+          <text x="360.5" y="195" text-anchor="middle" class="lg teal">15</text>
+          <text x="477.0" y="57" text-anchor="middle" class="mono dim">3</text>
+          <rect x="411" y="76" width="132" height="61" rx="3" class="sheet"/>
+          <text x="477.0" y="115" text-anchor="middle" class="lg">Tagen</text>
+          <rect x="411" y="156" width="132" height="61" rx="3" class="sheet"/>
+          <text x="477.0" y="195" text-anchor="middle" class="lg">Tagen</text>
+          <text x="584.5" y="57" text-anchor="middle" class="mono dim">4</text>
+          <rect x="552" y="76" width="65" height="61" rx="3" class="sheet"/>
+          <text x="584.5" y="115" text-anchor="middle" class="lg">.</text>
+          <rect x="552" y="156" width="65" height="61" rx="3" class="sheet"/>
+          <text x="584.5" y="195" text-anchor="middle" class="lg">.</text>
+          <text x="14" y="57" text-anchor="start" class="sm dim">Index</text>
+          <text x="32" y="115" text-anchor="middle" class="lg">A</text>
+          <text x="32" y="195" text-anchor="middle" class="lg">B</text>
+          <path d="M319 226V245H402V226" class="ink"/>
+          <path d="M361 245V267" class="flow"/>
+          <rect x="155" y="275" width="408" height="68" rx="3" class="tab"/>
+          <text x="359" y="319" text-anchor="middle" class="lg white">[ 2, 3,  2, 3 ]</text>
+          <text x="359" y="385" text-anchor="middle" class="mono">A [2, 3)   und   B [2, 3)</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Anfang und Ende abziehen</h3>
+          <p>In <code>align()</code> überspringt <code>chunk()</code> von beiden Seiten her die gleichen Token. Vorn fallen „Zahlbar in“ und hinten „Tagen.“ weg. Übrig bleiben 12 und 15.</p>
+        </div>
+        <div>
+          <h3>Vier Zahlen für eine Änderung</h3>
+          <p><code>Diff.diffArrays()</code> aus jsdiff vergleicht die verbleibenden Folgen. Die ersten zwei Indizes gelten für A, die letzten für B. Die Endgrenze zählt jeweils nicht mit.</p>
+        </div>
+        <div>
+          <h3>Was passiert bei großen Unterschieden?</h3>
+          <p>Bricht jsdiff nach 1.200 Editierschritten oder 650 ms ab, sucht der Code sechs gemeinsame Token als Trennstelle. Ohne Treffer bleibt der Rest ein einziger Block.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/compare.js">compare.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/pipeline.js">pipeline.js</a>
+    </span>
+    <a class="next" href="#seiten">Seitenbild →</a>
+  </footer>
+</section>
+
+<section id="seiten" aria-labelledby="titel7">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Vergleich</span> 07 / 15
+  </header>
+  <h2 id="titel7">Welche Seiten gehören zusammen?</h2>
+  <p class="lead">Beim Bildvergleich zählt, an welcher Position auf welchem Blatt etwas steht.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 646 427" role="img" aria-label="Bei identischem Anfang und Schluss wird die zusätzliche zweite Seite von B mit einem leeren Platz gepaart.">
+          <text x="135" y="30" text-anchor="middle" class="mono dim">PAAR 1</text>
+          <use href="#mini" transform="translate(86 50) scale(1.52)"/>
+          <rect x="89" y="92" width="92" height="37" rx="3" class="active"/>
+          <text x="135" y="117" text-anchor="middle" class="sm bold">Anfang</text>
+          <text x="107" y="75" text-anchor="middle" class="mono dim">1</text>
+          <use href="#mini" transform="translate(86 240) scale(1.52)"/>
+          <rect x="89" y="282" width="92" height="37" rx="3" class="active"/>
+          <text x="135" y="307" text-anchor="middle" class="sm bold">Anfang</text>
+          <text x="107" y="265" text-anchor="middle" class="mono dim">1</text>
+          <path d="M135 185V231" class="flow"/>
+          <text x="326" y="30" text-anchor="middle" class="mono dim">PAAR 2</text>
+          <rect x="273" y="50" width="106" height="131" rx="3" class="guide"/>
+          <text x="326" y="122" text-anchor="middle" class="dim">leer</text>
+          <use href="#mini" transform="translate(277 240) scale(1.52)"/>
+          <rect x="280" y="282" width="92" height="37" rx="3" class="band"/>
+          <text x="326" y="307" text-anchor="middle" class="sm bold">Zusatz</text>
+          <text x="298" y="265" text-anchor="middle" class="mono dim">2</text>
+          <path d="M326 185V231" class="flow"/>
+          <text x="517" y="30" text-anchor="middle" class="mono dim">PAAR 3</text>
+          <use href="#mini" transform="translate(468 50) scale(1.52)"/>
+          <rect x="471" y="92" width="92" height="37" rx="3" class="active"/>
+          <text x="517" y="117" text-anchor="middle" class="sm bold">Schluss</text>
+          <text x="489" y="75" text-anchor="middle" class="mono dim">2</text>
+          <use href="#mini" transform="translate(468 240) scale(1.52)"/>
+          <rect x="471" y="282" width="92" height="37" rx="3" class="active"/>
+          <text x="517" y="307" text-anchor="middle" class="sm bold">Schluss</text>
+          <text x="489" y="265" text-anchor="middle" class="mono dim">3</text>
+          <path d="M517 185V231" class="flow"/>
+          <text x="19" y="123" text-anchor="middle" class="lg">A</text>
+          <text x="19" y="315" text-anchor="middle" class="lg">B</text>
+          <text x="135" y="412" text-anchor="middle" class="mono">[1, 1]</text>
+          <text x="326" y="412" text-anchor="middle" class="mono">[null, 2]</text>
+          <text x="517" y="412" text-anchor="middle" class="mono">[2, 3]</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Ein zweites Beispiel</h3>
+          <p>B hat ein Zusatzblatt. <code>pairPages()</code> sucht identische Seitentexte ab zwölf Zeichen außerhalb der Randzonen. Nur eindeutige Treffer in passender Reihenfolge dienen als Anker.</p>
+        </div>
+        <div>
+          <h3>Seiten dazwischen auffüllen</h3>
+          <p>Die übrigen Seiten werden der Reihe nach gepaart. Fehlt die Gegenseite, bleibt ein weißer Platz. Manuelle Textränder schneiden das Bild nicht zu.</p>
+        </div>
+        <div>
+          <h3>Pixel vergleichen</h3>
+          <p><code>diff()</code> nimmt die größte Abweichung der drei Farbkanäle. Bei Differenzen von 8, 24 und 5 zählt der Pixel mit Toleranz 20 als geändert, mit 24 bereits als gleich.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/pipeline.js">pipeline.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/visual.js">visual.js</a>
+    </span>
+    <a class="next" href="#pruefen">Fundstellen →</a>
+  </footer>
+</section>
+
+<section id="pruefen" aria-labelledby="titel8">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Prüfung</span> 08 / 15
+  </header>
+  <h2 id="titel8">Von der Zahl zurück zum Original</h2>
+  <p class="lead">Die Markierung im Dokument und der Ausschnitt im Druckbericht verwenden dieselben Positionsdaten.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 650 429" role="img" aria-label="Der Hinweis Frist gehört zur Änderung 12 auf 15. Jede Zahl erscheint auf der jeweiligen Originalseite hervorgehoben.">
+          <rect x="9" y="8" width="632" height="323" rx="9" class="sheet"/>
+          <rect x="9" y="8" width="632" height="50" rx="6" class="tab"/>
+          <text x="32" y="40" text-anchor="start" class="bold white">02 · Geändert</text>
+          <text x="612" y="40" text-anchor="end" class="mono white">HINWEIS  /  FRIST</text>
+          <rect x="30" y="77" width="281" height="229" rx="3" class="pale"/>
+          <text x="47" y="111" text-anchor="start" class="mono dim">A  /  Seite 2</text>
+          <path d="M47 137h234" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M47 153h208" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M47 169h189" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M47 249h238" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M47 265h224" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M47 281h200" stroke="#b3c9d4" stroke-width="4"/>
+          <text x="48" y="212" text-anchor="start" class="bold">Zahlbar in</text>
+          <rect x="149" y="185" width="42" height="38" rx="3" class="band"/>
+          <text x="170" y="212" text-anchor="middle" class="lg">12</text>
+          <text x="200" y="212" text-anchor="start" class="bold">Tagen.</text>
+          <rect x="335" y="77" width="281" height="229" rx="3" class="pale"/>
+          <text x="352" y="111" text-anchor="start" class="mono dim">B  /  Seite 3</text>
+          <path d="M352 137h234" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M352 153h208" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M352 169h189" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M352 249h238" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M352 265h224" stroke="#b3c9d4" stroke-width="4"/>
+          <path d="M352 281h200" stroke="#b3c9d4" stroke-width="4"/>
+          <text x="353" y="212" text-anchor="start" class="bold">Zahlbar in</text>
+          <rect x="454" y="185" width="42" height="38" rx="3" class="active"/>
+          <text x="475" y="212" text-anchor="middle" class="lg">15</text>
+          <text x="505" y="212" text-anchor="start" class="bold">Tagen.</text>
+          <path d="M332 362H475V228" class="flow"/>
+          <text x="317" y="369" text-anchor="end" class="mono dim">Wortrechteck</text>
+          <text x="324" y="411" text-anchor="middle" class="sm dim">Position = Anteil an Seitenbreite und -höhe</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Wort oder ganze Zeile?</h3>
+          <p>Die OCR liefert Wortrechtecke. Bei horizontalem PDF-Text schätzt <code>wordBox()</code> die Position aus den Zeichenbreiten. Fehlt das Rechteck, kann die Ansicht die Zeile hervorheben.</p>
+        </div>
+        <div>
+          <h3>Woher kommt der Hinweis „Frist“?</h3>
+          <p>Bei geänderten Zahlen prüft <code>prepareReview()</code> bis zu sechs Token davor und danach. Hier löst „Tagen“ den Hinweis aus. Die Entscheidung trifft die prüfende Person.</p>
+        </div>
+        <div>
+          <h3>Wie entsteht der Druckbericht?</h3>
+          <p><code>visitRows()</code> liefert die Fundstellen. <code>excerpt()</code> zeichnet die Ausschnitte mit Markierungen. Über den Druckdialog lässt sich der Bericht als PDF speichern.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/compare.js">compare.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/review.js">review.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/results.js">results.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/viewer.js">viewer.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/print.js">print.js</a>
+    </span>
+    <a class="next" href="#stand">Prüfstand →</a>
+  </footer>
+</section>
+
+<section id="stand" aria-labelledby="titel9">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Prüfung</span> 09 / 15
+  </header>
+  <h2 id="titel9">Bleibt die Bewertung beim nächsten Entwurf?</h2>
+  <p class="lead">Steht die neue Frist zweimal in B, hilft der umgebende Text, die richtige Stelle wiederzufinden.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 237" role="img" aria-label="Zwischen zwei möglichen Treffern unterscheidet der Kontext die Zahlung von einer Lieferung. Nur der eindeutige freie Treffer wird vorausgewählt.">
+        <text x="10" y="30" text-anchor="start" class="mono dim">GESPEICHERTE ÄNDERUNG</text>
+        <rect x="10" y="50" width="372" height="118" rx="3" class="tab"/>
+        <text x="34" y="90" text-anchor="start" class="lg white">Zahlbar in 12 → 15 Tagen.</text>
+        <text x="34" y="133" text-anchor="start" class="mono white">Bewertung „Relevant“</text>
+        <path d="M382 108H438V65H532" class="flow"/>
+        <path d="M438 108V175H532" class="flow"/>
+        <rect x="540" y="20" width="600" height="89" rx="3" class="active"/>
+        <rect x="540" y="130" width="600" height="89" rx="3" class="sheet"/>
+        <text x="560" y="57" text-anchor="start" class="bold">Zahlbar in 12 → 15 Tagen.</text>
+        <text x="560" y="91" text-anchor="start" class="sm teal">Gleiche Änderung und gleicher Kontext</text>
+        <text x="560" y="167" text-anchor="start" class="bold">Lieferung in 12 → 15 Tagen.</text>
+        <text x="560" y="201" text-anchor="start" class="sm dim">Gleiche Änderung, anderer Kontext</text>
+        <text x="1119" y="57" text-anchor="end" class="mono teal">VORAUSWAHL</text>
+        <text x="1119" y="167" text-anchor="end" class="mono amber">PRÜFEN</text>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Speichern</h3>
+        <p>Die JSON-Datei enthält SHA-256-Kennungen, Einstellungen und Bewertungen. Auch ohne PDF-Bytes sind Wortlaut und Kommentare vertraulich. Optional speichert der Browser sie lokal.</p>
+      </div>
+      <div>
+        <h3>Wieder öffnen</h3>
+        <p>Stimmen A und B in derselben Reihenfolge überein, läuft der Vergleich erneut. Ein Schlüssel aus Position und geänderten Token verbindet die Bewertung mit ihrer Fundstelle.</p>
+      </div>
+      <div>
+        <h3>Auf neues B übertragen</h3>
+        <p>A bleibt gleich. Stimmen Änderung und Kontext eindeutig überein und ist das Ziel frei, schlägt die App die Zuordnung vor. Die prüfende Person bestätigt sie.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/projects.js">projects.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/review.js">review.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/workspace.js">workspace.js</a>
+    </span>
+    <a class="next" href="#auswahl">Schwärzung →</a>
+  </footer>
+</section>
+
+<section id="auswahl" aria-labelledby="titel10">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Schwärzung</span> 10 / 15
+  </header>
+  <h2 id="titel10">Was soll aus der Kopie verschwinden?</h2>
+  <p class="lead">Name und Logo sollen vor der Weitergabe verschwinden. Die Zahlungsfrist bleibt sichtbar.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 652 436" role="img" aria-label="Im Einzel-PDF-Editor sind das Logo und der Nachname markiert. Die Anrede und die Frist bleiben sichtbar.">
+          <rect x="23" y="21" width="378" height="364" rx="3" class="sheet"/>
+          <use href="#logo" transform="translate(51 48) scale(1)"/>
+          <rect x="43" y="39" width="68" height="67" rx="3" class="guide"/>
+          <text x="52" y="147" text-anchor="start" class="lg">Vertrag</text>
+          <text x="52" y="204" text-anchor="start" class="bold">Frau</text>
+          <rect x="101" y="179" width="73" height="36" rx="3" class="band"/>
+          <text x="138" y="204" text-anchor="middle" class="bold">Müller</text>
+          <text x="51" y="254" text-anchor="start">Zahlbar in 15 Tagen.</text>
+          <path d="M52 279H355M52 299H342M52 319H355M52 339H236" stroke="#adbfcc" stroke-width="4"/>
+          <path d="M45 40H62M45 40V56M111 106V88M111 106H95M45 106H62M45 106V89M111 40H94M111 40V56" stroke="#c16a16" stroke-width="3" fill="none"/>
+          <path class="guide" d="M111 40L468 15M111 106L468 156"/>
+          <rect x="467" y="15" width="144" height="144" rx="3" class="sheet"/>
+          <use href="#logo" transform="translate(478 26) scale(2.38)"/>
+          <rect x="467" y="15" width="144" height="144" fill="url(#grid)"/>
+          <text x="539" y="190" text-anchor="middle" class="sm bold">Bildmuster</text>
+          <path d="M175 198H316V257H437" class="accent"/>
+          <text x="449" y="253" text-anchor="start" class="bold">Wortrechteck</text>
+          <text x="449" y="280" text-anchor="start" class="sm dim">der Namensregel</text>
+          <text x="23" y="420" text-anchor="start" class="mono dim">VORSCHAU   /   MARKIERUNGEN NOCH ÄNDERBAR</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Text finden</h3>
+          <p>Die Namensregel nutzt „Frau“ als Kontext und markiert „Müller“. Eigene Suchbegriffe wirken unabhängig von den Regeln. Auch bei einem Teiltreffer umfasst die Auswahl das ganze Wort.</p>
+        </div>
+        <div>
+          <h3>Logos wiederfinden</h3>
+          <p>Die Bereichssuche vergleicht Helligkeitsmuster erst grob, dann fein. Bei mittlerer Toleranz prüft sie Größen von 90 bis 110 % und verlangt eine normierte Korrelation von mindestens 0,80.</p>
+        </div>
+        <div>
+          <h3>Jede Seite prüfen</h3>
+          <p>Die Rechtecke beziehen sich auf die gedrehte, sichtbare Seite. Auch vorhandene PDF-Markierungen vom Typ <code>Redact</code> kommen in die Auswahl. Alle Vorschläge lassen sich korrigieren.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact.js">redact.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact_patterns.js">redact_patterns.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact_images.js">redact_images.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact_view.js">redact_view.js</a>
+    </span>
+    <a class="next" href="#export">PDF-Export →</a>
+  </footer>
+</section>
+
+<section id="export" aria-labelledby="titel11">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Schwärzung</span> 11 / 15
+  </header>
+  <h2 id="titel11">Was bleibt in der neuen PDF?</h2>
+  <p class="lead">Die PDF bekommt schwarze Balken. Für die optionale Texterkennung bleiben dieselben Stellen weiß.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 254" role="img" aria-label="Die neue PDF enthält ein Bild mit schwarzen Flächen. Nur für eine durchsuchbare Kopie liest ein neuer Worker ein bereinigtes Bild mit weißen Flächen.">
+        <text x="10" y="32" text-anchor="start" class="mono dim">ORIGINAL</text>
+        <rect x="10" y="52" width="239" height="142" rx="3" class="sheet"/>
+        <rect x="86" y="75" width="92" height="42" rx="3" class="band"/>
+        <text x="30" y="104" text-anchor="start" class="bold">Frau</text>
+        <text x="132" y="104" text-anchor="middle" class="bold">Müller</text>
+        <text x="30" y="153" text-anchor="start">Zahlbar in 15 Tagen.</text>
+        <path d="M249 123H307V59H373" class="flow"/>
+        <path d="M307 123V195H373" class="flow"/>
+        <rect x="383" y="4" width="312" height="110" rx="3" class="sheet"/>
+        <text x="400" y="34" text-anchor="start" class="mono dim">RGB-BILD  /  SCHWARZ</text>
+        <text x="400" y="81" text-anchor="start" class="bold">Frau</text>
+        <rect x="461" y="52" width="95" height="40" rx="3" class="tab"/>
+        <rect x="461" y="52" width="95" height="40" fill="#000"/>
+        <text x="675" y="80" text-anchor="end" class="mono">RGB 0</text>
+        <rect x="383" y="140" width="312" height="110" rx="3" class="sheet"/>
+        <text x="400" y="170" text-anchor="start" class="mono dim">OCR-BILD  /  WEISS</text>
+        <text x="400" y="217" text-anchor="start" class="bold">Frau</text>
+        <rect x="461" y="188" width="95" height="40" rx="3" class="guide"/>
+        <text x="675" y="216" text-anchor="end" class="mono">RGB 255</text>
+        <path d="M697 59H778V117H837" class="flow"/>
+        <path d="M697 195H778V140H837" class="flow"/>
+        <rect x="847" y="18" width="297" height="224" rx="3" class="pale"/>
+        <rect x="867" y="36" width="258" height="188" rx="3" class="sheet"/>
+        <text x="890" y="68" text-anchor="start" class="mono teal">NEUE PDF</text>
+        <text x="890" y="115" text-anchor="start" class="bold">Frau</text>
+        <text x="890" y="159" text-anchor="start">Zahlbar in 15 Tagen.</text>
+        <rect x="945" y="88" width="96" height="36" fill="#000"/>
+        <path d="M890 184H1088M890 200H993" stroke="#abc2d0" stroke-width="4"/>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Seitenbild neu aufbauen</h3>
+        <p><code>cleanPixels()</code> begrenzt die Rechtecke auf die Seite und rundet nach außen. Es schwärzt die RGB-Werte in Streifen von bis zu 96 Zeilen vor der verlustfreien Kompression.</p>
+      </div>
+      <div>
+        <h3>Optionale Textschicht</h3>
+        <p>Ein neuer OCR-Worker liest nur das bereinigte Bild. Weiß vermeidet, dass Balken mit Wörtern verschmelzen. Wörter, die eine Maske schneiden, entfallen aus der unsichtbaren Textschicht.</p>
+      </div>
+      <div>
+        <h3>Kopie kontrollieren</h3>
+        <p>Die neue PDF enthält keine alten Textobjekte, Metadaten oder Anhänge. Was die Maske verfehlt, kann sichtbar und durchsuchbar bleiben. Deshalb Bild und Text vor Weitergabe prüfen.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/src/redact_pdf.js">redact_pdf.js</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/redaction_pixels.mjs">redaction_pixels.mjs</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/redaction.py">redaction.py</a>
+    </span>
+    <a class="next" href="#build">Build →</a>
+  </footer>
+</section>
+
+<section id="build" aria-labelledby="titel12">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Build</span> 12 / 15
+  </header>
+  <h2 id="titel12">Wie entsteht die einzelne HTML-Datei?</h2>
+  <p class="lead">Mit dem Repository und Python ab 3.10 lässt sich das Paket ohne Netzwerk bauen.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 275" role="img" aria-label="Die Python-Standardbibliothek baut aus Quellen, Offline-Ressourcen, Version und Lizenztexten die HTML-Datei und das ZIP.">
+        <rect x="12" y="8" width="325" height="76" rx="3" class="sheet"/>
+        <text x="33" y="39" text-anchor="start" class="bold">src/</text>
+        <text x="33" y="66" text-anchor="start" class="sm dim">Vorlage, CSS und JavaScript</text>
+        <path d="M337 46H382V139" class="ink"/>
+        <rect x="12" y="101" width="325" height="76" rx="3" class="sheet"/>
+        <text x="33" y="132" text-anchor="start" class="bold">vendor/</text>
+        <text x="33" y="159" text-anchor="start" class="sm dim">Bibliotheken und Sprachdaten</text>
+        <path d="M337 139H382V139" class="ink"/>
+        <rect x="12" y="194" width="325" height="76" rx="3" class="sheet"/>
+        <text x="33" y="225" text-anchor="start" class="bold">VERSION und Lizenzen</text>
+        <text x="33" y="252" text-anchor="start" class="sm dim">Titel und Hinweise</text>
+        <path d="M337 232H382V139" class="ink"/>
+        <path d="M382 139H435" class="flow"/>
+        <rect x="444" y="70" width="262" height="138" rx="3" class="tab"/>
+        <text x="575" y="112" text-anchor="middle" class="mono white">python3 build.py</text>
+        <path d="M464 131H687" class="guide"/>
+        <text x="575" y="163" text-anchor="middle" class="white">Einsetzen und</text>
+        <text x="575" y="188" text-anchor="middle" class="white">verpacken</text>
+        <path d="M706 139H763V74H813" class="flow"/>
+        <path d="M763 139V205H813" class="flow"/>
+        <rect x="821" y="24" width="333" height="100" rx="3" class="active"/>
+        <text x="841" y="64" text-anchor="start" class="lg">dist/   ·   HTML</text>
+        <text x="841" y="98" text-anchor="start" class="sm">direkt im Browser nutzbar</text>
+        <rect x="821" y="155" width="333" height="100" rx="3" class="band"/>
+        <text x="841" y="195" text-anchor="start" class="lg">dist/   ·   ZIP</text>
+        <text x="841" y="229" text-anchor="start" class="sm">enthält genau diese HTML-Datei</text>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Quellcode verbinden</h3>
+        <p><code>build.py</code> verbindet 17 JavaScript-Dateien in festgelegter Reihenfolge. Im gemeinsamen Modul kann <code>analyze()</code> direkt <code>readPages()</code> aufrufen.</p>
+      </div>
+      <div>
+        <h3>Ressourcen einbetten</h3>
+        <p>PDF.js, Worker und Sprachmodell stecken als Base64-Text im HTML. Für jsdiff und den Anwendungscode gibt es eigene Platzhalter.</p>
+      </div>
+      <div>
+        <h3>Inhalt prüfen</h3>
+        <p><code>package_check.py</code> vergleicht HTML und ZIP-Inhalt Byte für Byte und erzeugt die SHA-256-Datei sowie Versionshinweise.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/build.py">build.py</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/vendor_check.py">vendor_check.py</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/package_check.py">package_check.py</a>
+    </span>
+    <a class="next" href="#pr">Pull Request →</a>
+  </footer>
+</section>
+
+<section id="pr" aria-labelledby="titel13">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>GitHub Actions</span> 13 / 15
+  </header>
+  <h2 id="titel13">Welche Downloads entstehen im Pull Request?</h2>
+  <p class="lead">Erst nach den Tests stellt GitHub zwei ZIP-Downloads bereit. Beide bleiben 14 Tage verfügbar.</p>
+  <div class="body">
+    <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+      <svg class="diagram" viewBox="0 0 1164 252" role="img" aria-label="Der Testjob liefert ein ZIP mit der HTML-Datei und ein zweites mit Bildschirmaufnahmen und Messwerten. N bezeichnet die PR-Nummer und R den Versuch des Laufs.">
+        <rect x="10" y="66" width="253" height="123" rx="3" class="tab"/>
+        <text x="136" y="105" text-anchor="middle" class="lg white">Pull Request</text>
+        <text x="136" y="142" text-anchor="middle" class="mono white">Nummer N</text>
+        <text x="136" y="167" text-anchor="middle" class="mono white">Versuch R</text>
+        <path d="M263 128H327" class="flow"/>
+        <rect x="337" y="66" width="273" height="123" rx="3" class="sheet"/>
+        <text x="473" y="106" text-anchor="middle" class="lg">Job „test“</text>
+        <text x="473" y="143" text-anchor="middle" class="bold">Build und Tests</text>
+        <text x="473" y="168" text-anchor="middle" class="sm dim">am Merge-Stand</text>
+        <path d="M610 128H675V61H730" class="flow"/>
+        <path d="M675 128V194H730" class="flow"/>
+        <rect x="740" y="9" width="414" height="104" rx="3" class="active"/>
+        <text x="762" y="51" text-anchor="start" class="mono">PDF-Compare-PR-N-R</text>
+        <text x="762" y="86" text-anchor="start">Getestete Offline-HTML-Datei</text>
+        <rect x="740" y="142" width="414" height="104" rx="3" class="band"/>
+        <text x="762" y="184" text-anchor="start" class="mono">Screenshots-PR-N-R</text>
+        <text x="762" y="219" text-anchor="start">Bildschirmaufnahmen und metrics.json</text>
+      </svg>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Welche Tests laufen?</h3>
+        <p>Playwright prüft offline mit Test-PDFs. Für zwei Tabellen mit je 80 Seiten verlangt der Test weniger als 90 Sekunden und unter 512 MiB JavaScript-Heap. Das ist nur ein Teil des Speichers.</p>
+      </div>
+      <div>
+        <h3>Woran erkenne ich die Fassung?</h3>
+        <p>Der Kommentar nennt die kurze Commit-ID des PR-Branches. Der Test läuft auf dem vorläufigen Merge mit dem Zielbranch und den synchronisierten Offline-Dateien.</p>
+      </div>
+      <div>
+        <h3>Wann kommt ein Kommentar?</h3>
+        <p><code>preview-link</code> prüft, ob der Stand noch aktuell ist. Pro Commit gibt es einen Kommentar, bei Wiederholung neue Links darin. Für Forks und Dependabot bleiben die Downloads im Lauf.</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/.github/workflows/ci-release.yml">ci-release.yml</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/preview_link.py">preview_link.py</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/review.py">review.py</a>
+    </span>
+    <a class="next" href="#release">Release →</a>
+  </footer>
+</section>
+
+<section id="release" aria-labelledby="titel14">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>GitHub Actions</span> 14 / 15
+  </header>
+  <h2 id="titel14">Wie kommt das Paket ins Release?</h2>
+  <p class="lead">Zwei Wege führen zum Release. Beide verwenden das ZIP aus dem erfolgreichen Testlauf.</p>
+  <div class="body">
+    <div class="pair">
+      <div class="wide" tabindex="0" role="group" aria-label="Grafik, bei Bedarf horizontal scrollen">
+        <svg class="diagram" viewBox="0 0 650 431" role="img" aria-label="Manuelle Version und Versions-Tag führen über dasselbe getestete Paket ins GitHub-Release.">
+          <text x="12" y="26" text-anchor="start" class="mono dim">WEG A   /   MANUELL</text>
+          <text x="355" y="26" text-anchor="start" class="mono dim">WEG B   /   TAG</text>
+          <rect x="12" y="44" width="280" height="86" rx="3" class="sheet"/>
+          <text x="152" y="79" text-anchor="middle" class="bold">Version anheben</text>
+          <text x="152" y="109" text-anchor="middle" class="sm dim">auf main</text>
+          <path d="M152 130V162H323" class="ink"/>
+          <rect x="355" y="44" width="280" height="86" rx="3" class="sheet"/>
+          <text x="495" y="79" text-anchor="middle" class="bold">Tag vX.Y.Z pushen</text>
+          <text x="495" y="109" text-anchor="middle" class="sm dim">passend zu VERSION</text>
+          <path d="M495 130V162H323" class="ink"/>
+          <path d="M323 162V189" class="flow"/>
+          <rect x="139" y="198" width="368" height="93" rx="3" class="tab"/>
+          <text x="323" y="237" text-anchor="middle" class="mono white">tested-package</text>
+          <text x="323" y="267" text-anchor="middle" class="white">Geprüfte Dateien · 7 Tage</text>
+          <path d="M323 291V331" class="flow"/>
+          <rect x="69" y="341" width="508" height="76" rx="3" class="active"/>
+          <text x="323" y="374" text-anchor="middle" class="bold teal">GitHub-Release</text>
+          <text x="323" y="402" text-anchor="middle" class="sm">ZIP, SHA-256-Datei und Versionshinweise</text>
+        </svg>
+      </div>
+      <div class="notes">
+        <div>
+          <h3>Bibliotheken aktuell halten</h3>
+          <p>Bei PRs und Pushes auf <code>main</code> gleicht der Testjob die Offline-Dateien mit den npm-Paketen ab. Nur auf <code>main</code> übernimmt <code>sync-vendor</code> die geprüften Änderungen.</p>
+        </div>
+        <div>
+          <h3>Version vorbereiten</h3>
+          <p>Beim manuellen Start aktualisiert das Skript Version, README und Changelog. Als Notizen dienen „Unveröffentlicht“ oder die Commit-Titel seit dem letzten Tag. Versionscommit und Tag gehen gemeinsam an GitHub.</p>
+        </div>
+        <div>
+          <h3>Genau das geprüfte ZIP ausliefern</h3>
+          <p>Der Release-Job prüft die ZIP-Prüfsumme und veröffentlicht dieses Paket ohne weiteren Build. Das ZIP enthält eine einzige HTML-Datei.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span>Im Code &nbsp;
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/prepare_release.py">prepare_release.py</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/tests/release_check.py">release_check.py</a>
+      <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/.github/workflows/ci-release.yml">ci-release.yml</a>
+    </span>
+    <a class="next" href="#historie">Historie →</a>
+  </footer>
+</section>
+
+<section id="historie" aria-labelledby="titel15">
+  <header>
+    <a href="#start"><svg class="mark" viewBox="0 0 54 50" aria-hidden="true"><use href="#logo"/></svg>PDF Compare Offline</a>
+    <b></b><span>Entwicklung</span> 15 / 15
+  </header>
+  <h2 id="titel15">Vom Wortvergleich zur Schwärzung</h2>
+  <p class="lead">Die Anwendung passt seit Version 1.0 in eine Datei. Wie haben sich ihre Aufgaben verändert?</p>
+  <div class="body">
+    <dl class="timeline">
+      <dt>1.0</dt>
+      <dd><a href="https://github.com/whustedt/pdf-compare-offline/commit/da13c8f5c97048702cc096167a9a204df0f48b72">Zwei PDFs lokal vergleichen</a>. Schon die erste Fassung bündelte PDF.js, deutsche OCR und Wortvergleich. Die eigene Logik stand weitgehend in einer Datei.</dd>
+      <dt>1.2</dt>
+      <dd><a href="https://github.com/whustedt/pdf-compare-offline/commit/a6830254b2736a2fc1dfbbc7341ec23f0d00b7f9">Fundstellen wiederfinden</a>. Seitenweise OCR und speicherbare Prüfprojekte führten zu getrennten Quelldateien für Einlesen, Vergleich, Ansichten und Projektlogik.</dd>
+      <dt>1.4</dt>
+      <dd><a href="https://github.com/whustedt/pdf-compare-offline/commit/fb46186098f57150d439b7634f1ecb3b21be40cd">Prüfungen fortsetzen</a>. Die neue Kontextprüfung hilft bei einer weiteren Vertragsfassung. Druckberichte ergänzen die Bewertung um Ausschnitte aus den Originalen.</dd>
+      <dt>2.0</dt>
+      <dd><a href="https://github.com/whustedt/pdf-compare-offline/commit/973b1fa11b63b09077f32c650c751be02be8af37">Eine bereinigte Kopie schreiben</a>. Ein eigenständiger Editor nutzt den vorhandenen PDF-Lader. Ein neuer PDF-Writer baut die Ausgabe aus bereinigten Seitenbildern auf.</dd>
+      <dt>2.1</dt>
+      <dd><a href="https://github.com/whustedt/pdf-compare-offline/commit/84207f6b711eafe5204fcdb3f9387378f7ccf042">Wiederkehrende Bereiche suchen</a>. Neben der Suche nach Wörtern erkennt das Programm auch ähnliche Bildbereiche. Damit lassen sich etwa Logos auf mehreren Seiten markieren.</dd>
+    </dl>
+  </div>
+  <footer>
+    <span>Die Überschriften führen zu den Commits. &nbsp; <a href="https://github.com/whustedt/pdf-compare-offline/blob/v2.1.0/CHANGELOG.md">Changelog bis 2.1.0</a>
+    </span>
+    <a class="next" href="#start">Zum Anfang →</a>
+  </footer>
+</section>
+</main>
+</body>
+</html>
