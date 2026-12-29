@@ -7,10 +7,10 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@tesseract.js-data/deu": "1.0.0",
-    "diff": "9.0.0",
+    "diff": "10.0.1",
     "eslint": "10.17.0",
     "globals": "17.15.0",
-    "js-sha256": "0.11.1",
+    "js-sha256": "1.1.0",
     "pdfjs-dist": "6.5.438",
     "prettier": "^3.10.3",
     "tesseract.js": "7.0.0",
